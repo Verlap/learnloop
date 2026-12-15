@@ -1,4 +1,4 @@
-.PHONY: dev down db test test-api test-web lint typecheck format e2e
+.PHONY: dev down db test test-api test-web lint typecheck format e2e types
 
 ## Levanta postgres, api y web con recarga en caliente
 dev:
@@ -35,3 +35,8 @@ format:
 ## Recorridos Playwright; requiere el stack arriba (make dev)
 e2e:
 	npm test -w @learnloop/e2e
+
+## Regenera packages/api-types desde el esquema OpenAPI de la API
+types:
+	cd apps/api && uv run python -m scripts.export_openapi
+	npm run generate -w @learnloop/api-types

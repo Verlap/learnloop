@@ -7,8 +7,11 @@ datos para la siguiente.
 
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -22,6 +25,21 @@ TEST_DATABASE_URL = os.environ.get(
 # La API exige estas variables al arrancar; en pruebas apuntan a la base de pruebas.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ.setdefault("JWT_SECRET", "secreto-solo-para-pruebas")
+
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+
+
+def alembic_config() -> Config:
+    """Configuración de Alembic para las pruebas, sin tocar el logging de pytest."""
+    config = Config(str(ALEMBIC_INI))
+    config.attributes["configure_logger"] = False
+    return config
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_database() -> None:
+    """Deja la base de pruebas en la última migración antes de correr cualquier prueba."""
+    command.upgrade(alembic_config(), "head")
 
 
 @pytest.fixture
