@@ -6,7 +6,8 @@ services:
       POSTGRES_PASSWORD: learnloop
       POSTGRES_DB: learnloop
     ports:
-      - "5432:5432"
+      # 5433 en el host para no chocar con otro PostgreSQL local en 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

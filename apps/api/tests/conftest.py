@@ -16,7 +16,7 @@ from sqlalchemy.pool import NullPool
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+asyncpg://learnloop:learnloop@localhost:5432/learnloop_test",
+    "postgresql+asyncpg://learnloop:learnloop@localhost:5433/learnloop_test",
 )
 
 # La API exige estas variables al arrancar; en pruebas apuntan a la base de pruebas.
