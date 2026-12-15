@@ -20,6 +20,7 @@ export default defineMain({
   ],
   framework: getAbsolutePath("@storybook/nextjs-vite"),
   staticDirs: ["../public"],
+  core: { disableTelemetry: true },
   // Next usa el loader de Tailwind para Turbopack; Storybook corre sobre Vite.
   viteFinal: (config) => ({
     ...config,
