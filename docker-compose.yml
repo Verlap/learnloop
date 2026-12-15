@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: learnloop
+      POSTGRES_PASSWORD: learnloop
+      POSTGRES_DB: learnloop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learnloop -d learnloop"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn --factory app.main:create_app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://learnloop:learnloop@postgres:5432/learnloop
+      JWT_SECRET: ${JWT_SECRET:-solo-para-desarrollo-local}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/api:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: node:24-slim
+    working_dir: /repo
+    command: >
+      sh -c "npm install --no-audit --no-fund &&
+             npm run dev -w @learnloop/web -- --hostname 0.0.0.0"
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/repo
+      # node_modules y .next propios del contenedor, separados de los del host.
+      - web_node_modules:/repo/node_modules
+      - web_app_node_modules:/repo/apps/web/node_modules
+      - web_next:/repo/apps/web/.next
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  web_node_modules:
+  web_app_node_modules:
+  web_next:

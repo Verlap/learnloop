@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: learnloop
+          POSTGRES_PASSWORD: learnloop
+          POSTGRES_DB: learnloop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U learnloop -d learnloop_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://learnloop:learnloop@localhost:5432/learnloop_test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: ruff
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: mypy
+        run: uv run mypy .
+      - name: pytest
+        run: uv run pytest
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: lint
+        run: npm run lint -w @learnloop/web && npm run format:check -w @learnloop/web
+      - name: typecheck
+        run: npm run typecheck --workspaces --if-present
+      - name: test
+        run: npm test -w @learnloop/web
+      - name: storybook
+        run: npm run build-storybook -w @learnloop/web
