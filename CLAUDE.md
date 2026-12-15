@@ -45,6 +45,13 @@ Reglas obligatorias:
 - La actualización del README con el estado de la fase va en la misma rama de la fase.
 - Nunca subir secretos: los valores reales van en `.env` (ignorado); `.env.example` solo lleva los nombres.
 
+## Entorno
+
+- Node 24.15 o superior (`.nvmrc`); lo exigen Vitest 5 y jsdom 31. npm workspaces: `@learnloop/web`, `@learnloop/e2e`.
+- `apps/web` usa Next.js 16.5, con APIs distintas a versiones anteriores: leer [apps/web/AGENTS.md](apps/web/AGENTS.md) y la documentación en `node_modules/next/dist/docs/` antes de escribir código de Next.
+- API con uv y Python 3.12: `cd apps/api && uv run <comando>`. Las pruebas necesitan PostgreSQL (`make db`).
+- MSW 3: la opción para fallar ante peticiones sin handler es `onUnhandledFrame: "error"`.
+
 ## Convenciones
 
 - Errores de la API con el formato común `{ code, message, details? }`; en el módulo de IA, `{ ok: false, code, message, retryAfter? }`.

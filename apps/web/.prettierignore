@@ -1,0 +1,4 @@
+.next
+coverage
+storybook-static
+next-env.d.ts
