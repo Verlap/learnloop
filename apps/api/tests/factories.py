@@ -2,8 +2,9 @@
 
 from uuid import uuid4
 
-from app.models import Course, Lesson, Level, Role, User
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Course, Lesson, Level, Role, User
 
 
 async def create_teacher(session: AsyncSession, email: str = "docente@learnloop.test") -> User:

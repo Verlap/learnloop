@@ -1,10 +1,10 @@
 """GET /courses: catálogo público de cursos publicados."""
 
 import pytest
-from app.models import Level
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models import Level
 from tests.factories import create_course, create_teacher
 
 

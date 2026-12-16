@@ -1,9 +1,10 @@
 """El seed carga 3 cursos de ejemplo publicados y se puede correr más de una vez."""
 
-from app.models import Course, Lesson, User
-from app.seed import seed
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Course, Lesson, User
+from app.seed import seed
 
 
 async def _count(session: AsyncSession, model: type[User | Course | Lesson]) -> int:
