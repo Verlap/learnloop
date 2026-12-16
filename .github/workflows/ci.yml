@@ -63,3 +63,27 @@ jobs:
         run: npm test -w @learnloop/web
       - name: storybook
         run: npm run build-storybook -w @learnloop/web
+
+  types:
+    name: types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: npm ci
+      - name: Regenera los tipos desde OpenAPI
+        run: make types
+      - name: Los tipos del repo coinciden con la API
+        run: |
+          if ! git diff --exit-code -- packages/api-types; then
+            echo "::error::packages/api-types no coincide con la API. Corre 'make types' y commitea el resultado."
+            exit 1
+          fi
