@@ -1,0 +1,40 @@
+# Technical decisions
+
+Decisions taken before Phase 0 that the plan left open.
+
+## Environment and tooling
+
+- **Development:** GitHub Codespaces with a devcontainer that includes Docker, Python, Node, Bun and make.
+- **Packages:** uv for the API, Bun for the web.
+- **Lint and types:** Ruff and mypy (strict) for the API; ESLint (Next.js and jsx-a11y rules) and tsc for the web.
+- **Repository:** a single monorepo with `apps/api`, `apps/web` and `docs/`.
+- **Git:** one branch and one pull request per phase. The failing tests are committed before the implementation.
+
+## Language
+
+- The UI is bilingual (Spanish and English) with next-intl. Routes carry a locale prefix and are translated: `/es/registro` and `/en/register`, `/es/ingresar` and `/en/login`, `/es/repasar` and `/en/review`.
+- Code, identifiers and commit messages are in English.
+- Generated content is always in the material's language, whatever the UI language.
+
+## Dates and time
+
+- Every timestamp is stored as `timestamptz` in UTC and sent as ISO 8601. Nothing is rounded to midnight.
+- A flashcard is due when `due_at <= now`, where `due_at` is the review time plus the box interval (1, 3, 7, 14 or 30 days).
+- The generation limit is 10 generations in a rolling 24-hour window. `retryAfter` says when the oldest generation in the window leaves it.
+- Tests use an injectable clock.
+
+## Accounts
+
+- The session is a 7-day JWT in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. It is reissued on use when less than 3 days remain. There is no refresh token table.
+- Out of scope for the first version: deleting an account, password reset and email verification.
+
+## Generation
+
+- For quizzes the user chooses the question types (multiple choice, true or false, open). All three are selected by default, and the requested count is split among the selected types.
+- Regenerating creates a new generation and keeps the previous one, with its attempts and flashcard progress.
+
+## Sections
+
+- **PDF:** one section per page, keeping the page number.
+- **DOCX:** split at heading styles; a section longer than about 3000 characters is split again at paragraph boundaries.
+- **TXT and pasted text:** paragraphs grouped into sections of about 3000 characters, never splitting a paragraph.
