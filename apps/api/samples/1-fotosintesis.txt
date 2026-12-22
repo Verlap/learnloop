@@ -1,0 +1,7 @@
+La fotosíntesis es el proceso por el que las plantas, las algas y algunas bacterias transforman la luz en energía química. Ocurre en los cloroplastos, que contienen un pigmento verde llamado clorofila.
+
+En la fase luminosa, la clorofila absorbe la luz y rompe moléculas de agua. Se libera oxígeno y se forman ATP y NADPH, dos moléculas que almacenan energía.
+
+En el ciclo de Calvin, la planta usa ese ATP y ese NADPH para fijar el dióxido de carbono y fabricar azúcares. Esta fase no necesita luz de forma directa.
+
+La velocidad de la fotosíntesis depende de la luz, la temperatura y la cantidad de dióxido de carbono. Por ejemplo, una planta de tomate en un invernadero con más dióxido de carbono suele crecer más rápido.

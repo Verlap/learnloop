@@ -57,9 +57,19 @@ Decisions that the plan left open.
 - `chars` counts the characters stored in the sections, and the 100,000 limit applies to that count. Text after the limit is not read.
 - A DOCX that expands to more than 50 MB answers `INVALID_FILE`, judging by the sizes its ZIP index declares. A DOCX with a password answers `NO_TEXT`, like a PDF.
 - Bodies over 4 MB (plus 64 KB for the form around the file) are cut while they arrive, on every endpoint.
-- `GET /materials/{id}` will include the generations from Phase 3 on.
 
 ## Generation
+
+- **Understand first.** The first generation of a material finds its main idea and its topics, each tied to its sections. They are stored, and every summary, quiz and set of flashcards starts from them.
+- **Say what is left out.** The code, not the model, compares: sections in no topic are pointed out in the material, and topics that a summary does not cover are named in it. It cannot notice a topic that the model missed inside a section it did assign.
+- **Quotes everywhere, also in summaries.** The main idea, each topic and each part of a summary quote the material. A part is discarded when any of its quotes is not in the section it names, or has under 12 characters (unless the whole section is shorter). Under 80 % of supported parts, the step is repeated once and then fails.
+- A summary is stored as a list of parts (`kind`, `heading`, `body_md`, `citations`), not as a single Markdown text as the plan said, so that each part links to its source.
+- The simple summary only uses an example that is in the material, or none.
+- **Prompt injection.** It cannot be ruled out, only made hard and harmless: the material goes apart from the instructions, between delimiters with a random part; the model has no tools, no web and only sees that material; answers follow a schema; the web renders basic Markdown without HTML, images or links. A quote proves that the text exists, not that the explanation is right.
+- The first generation makes 2 calls to Gemini and the next ones 1, or twice as many with retries. The limit of 10 counts generations, not calls, includes the failed ones, and deleting a material does not give them back.
+- Asking for what already exists answers `200` instead of `202`. A failed generation is made again.
+- Generations pending for over 5 minutes fail when the API starts and also when they are read, since one that was recent at the start would otherwise stay pending forever.
+- `make test-llm` tries the prompts with the real Gemini, including materials with instructions inside.
 
 - For quizzes the user chooses the question types (multiple choice, true or false, open). All three are selected by default, and the requested count is split among the selected types.
 - Regenerating creates a new generation and keeps the previous one, with its attempts and flashcard progress.

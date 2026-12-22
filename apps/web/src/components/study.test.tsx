@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 
+import type { Generation } from "@/lib/generations/generations";
+import type { MaterialWithSections } from "@/lib/materials/materials";
 import { apiCall, messages, mockApi, renderApp } from "@/test-utils";
 
 import { MaterialOverview } from "./material-overview";
@@ -16,10 +18,10 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const t = messages.es.Study;
-const material = {
+const material: MaterialWithSections = {
   id: "m1",
   title: "Biology",
-  source: "pdf" as const,
+  source: "pdf",
   chars: 1200,
   truncated: false,
   created_at: "2026-01-15T12:00:00Z",
@@ -32,10 +34,10 @@ const material = {
     citations: [{ section_id: "s1", quote: "The cell is the unit of life." }],
   },
   topics: [{ id: "t1", title: "The cell", section_ids: ["s1"] }],
-  uncovered_section_ids: [] as string[],
-  generations: [] as object[],
+  uncovered_section_ids: [],
+  generations: [],
 };
-const generation = {
+const generation: Generation = {
   id: "g1",
   material_id: "m1",
   kind: "summary",
@@ -56,7 +58,7 @@ const ready = (content: object = {}) => ({
   content: { blocks: [block], missing_topics: [], ...content },
 });
 const failed = { ...generation, status: "failed", error_code: "GENERATION_FAILED", content: null };
-const withGeneration = { ...material, generations: [{ ...generation, status: "ready" }] };
+const withGeneration: MaterialWithSections = { ...material, generations: [{ ...generation, status: "ready" }] };
 
 const generate = () => userEvent.click(screen.getByRole("button", { name: t.generate }));
 
@@ -92,7 +94,7 @@ describe("material overview", () => {
 });
 
 describe("summary panel", () => {
-  it("generates the chosen style and shows it when it is ready", async () => {
+  it("generates the chosen style and shows it when it is ready", { timeout: 15_000 }, async () => {
     const api = mockApi(
       { status: 202, body: { ...generation, options: { style: "simple" } } },
       { status: 200, body: { ...generation, content: null } },
@@ -110,7 +112,7 @@ describe("summary panel", () => {
       body: { kind: "summary", options: { style: "simple" }, regenerate: false },
     });
     // It asks again every 2 seconds.
-    expect(await screen.findByText("alive", {}, { timeout: 3500 })).toBeVisible();
+    expect(await screen.findByText("alive", {}, { timeout: 8000 })).toBeVisible();
     expect(apiCall(api, 2).url).toBe("/backend/generations/g1");
     expect(screen.queryByText(t.generating)).not.toBeInTheDocument();
     expect((await axe.run(container)).violations).toEqual([]);

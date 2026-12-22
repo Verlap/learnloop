@@ -1,12 +1,42 @@
 import httpx2
-from pydantic import BaseModel
+from google import genai
+from google.genai import errors, types
+from pydantic import BaseModel, ValidationError
+
+from app.llm import ModelError
+
+TIMEOUT_SECONDS = 60
 
 
 class GeminiModel:
+    """Gemini with structured output. It has no tools: it can only answer with the schema."""
+
     def __init__(
         self, api_key: str, model: str, transport: httpx2.BaseTransport | None = None
     ) -> None:
-        pass
+        self._model = model
+        # No retry options: the SDK makes one request, and the caller decides whether to repeat.
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=TIMEOUT_SECONDS * 1000,
+                httpx_client=httpx2.Client(transport=transport) if transport else None,
+            ),
+        )
 
     def generate[T: BaseModel](self, *, instructions: str, content: str, schema: type[T]) -> T:
-        raise NotImplementedError
+        try:
+            response = self._client.models.generate_content(
+                model=self._model,
+                contents=content,
+                config=types.GenerateContentConfig(
+                    system_instruction=instructions,
+                    response_mime_type="application/json",
+                    response_json_schema=schema.model_json_schema(),
+                ),
+            )
+            return schema.model_validate_json(response.text or "")
+        except (errors.APIError, httpx2.HTTPError) as exc:
+            raise ModelError(f"Gemini failed: {type(exc).__name__}") from exc
+        except ValidationError as exc:
+            raise ModelError("Gemini answered something that does not match the schema") from exc

@@ -7,7 +7,7 @@ export type Material = components["schemas"]["MaterialResponse"];
 export type MaterialWithSections = components["schemas"]["MaterialDetailResponse"];
 
 const LIST_KEY = ["materials"];
-const detailKey = (id: string) => ["material", id];
+export const materialKey = (id: string) => ["material", id];
 const detailPath = (id: string) => `/materials/${encodeURIComponent(id)}`;
 
 export function useMaterials() {
@@ -16,7 +16,7 @@ export function useMaterials() {
 
 export function useMaterial(id: string) {
   return useQuery({
-    queryKey: detailKey(id),
+    queryKey: materialKey(id),
     queryFn: () => api.get<MaterialWithSections>(detailPath(id)),
   });
 }

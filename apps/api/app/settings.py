@@ -10,3 +10,4 @@ class Settings(BaseSettings):
     database_url: str = Field(min_length=1)
     jwt_secret: str = Field(min_length=1)
     gemini_api_key: str = Field(min_length=1)
+    gemini_model: str = Field(default="gemini-3.8-flash", min_length=1)
