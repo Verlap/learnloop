@@ -91,5 +91,38 @@
       "noText": "We found no text. The file may be empty, scanned or protected with a password.",
       "unexpected": "Something went wrong. Try again."
     }
+  },
+  "Study": {
+    "mainIdea": "What it is about",
+    "topics": "Topics",
+    "uncovered": "These parts of the material did not fit in any topic and will not be used to generate content:",
+    "summary": "Summary",
+    "style": "Which summary do you want?",
+    "styles": {
+      "brief": "Brief: the main ideas",
+      "detailed": "Detailed: a part for each topic",
+      "simple": "Simple: for people new to the topic",
+      "study_guide": "Study guide: concepts and questions"
+    },
+    "generate": "Generate summary",
+    "regenerate": "Generate another version",
+    "generating": "Generating… It can take a couple of minutes.",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "failed": "We could not generate a summary that is faithful to the material.",
+    "loadError": "We could not load the summary.",
+    "limitHours": "You reached the limit of 10 generations in 24 hours. You can generate another in {hours, plural, one {# hour} other {# hours}}.",
+    "limitMinutes": "You reached the limit of 10 generations in 24 hours. You can generate another in {minutes, plural, one {# minute} other {# minutes}}.",
+    "unexpected": "Something went wrong. Try again.",
+    "missingTopics": "This summary leaves out these topics of the material: {topics}.",
+    "source": "Source",
+    "kinds": {
+      "idea": "Main ideas",
+      "topic": "Topics",
+      "example": "Example",
+      "concept": "Concepts",
+      "question": "Review questions"
+    },
+    "disclaimer": "Generated with AI from your material. Check what matters in the source."
   }
 }

@@ -8,11 +8,16 @@ from app.body_limit import BodyLimitMiddleware
 from app.clock import Clock, utc_now
 from app.db import create_db_engine
 from app.errors import register_error_handlers
+from app.llm import LanguageModel
 from app.login_limit import LoginLimiter
 from app.settings import Settings
 
 
-def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    clock: Clock = utc_now,
+    model: LanguageModel | None = None,
+) -> FastAPI:
     """Build the app. Run with `uvicorn app.main:create_app --factory`."""
     settings = settings or Settings()
     engine = create_db_engine(settings.database_url)
@@ -26,6 +31,7 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.settings = settings
     app.state.engine = engine
     app.state.clock = clock
+    app.state.model = model
     app.state.login_limiter = LoginLimiter(clock)
     app.add_middleware(BodyLimitMiddleware)
     register_error_handlers(app)

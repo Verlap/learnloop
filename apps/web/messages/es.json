@@ -91,5 +91,38 @@
       "noText": "No encontramos texto. El archivo puede estar vacío, escaneado o protegido con contraseña.",
       "unexpected": "Algo salió mal. Inténtalo de nuevo."
     }
+  },
+  "Study": {
+    "mainIdea": "De qué trata",
+    "topics": "Temas",
+    "uncovered": "Estas partes del material no quedaron en ningún tema y no se usarán para generar contenido:",
+    "summary": "Resumen",
+    "style": "¿Qué resumen quieres?",
+    "styles": {
+      "brief": "Breve: las ideas principales",
+      "detailed": "Detallado: un apartado por tema",
+      "simple": "Sencillo: para quien no conoce el tema",
+      "study_guide": "Guía de estudio: conceptos y preguntas"
+    },
+    "generate": "Generar resumen",
+    "regenerate": "Generar otra versión",
+    "generating": "Generando… Puede tardar un par de minutos.",
+    "retry": "Reintentar",
+    "loading": "Cargando…",
+    "failed": "No pudimos generar un resumen fiel al material.",
+    "loadError": "No pudimos cargar el resumen.",
+    "limitHours": "Llegaste al límite de 10 generaciones en 24 horas. Podrás generar otra en {hours, plural, one {# hora} other {# horas}}.",
+    "limitMinutes": "Llegaste al límite de 10 generaciones en 24 horas. Podrás generar otra en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "unexpected": "Algo salió mal. Inténtalo de nuevo.",
+    "missingTopics": "Este resumen no incluye estos temas del material: {topics}.",
+    "source": "Fuente",
+    "kinds": {
+      "idea": "Ideas principales",
+      "topic": "Temas",
+      "example": "Ejemplo",
+      "concept": "Conceptos",
+      "question": "Preguntas para repasar"
+    },
+    "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente."
   }
 }
