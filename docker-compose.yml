@@ -1,0 +1,53 @@
+name: learnloop
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: learnloop
+      POSTGRES_PASSWORD: learnloop
+      POSTGRES_DB: learnloop
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U learnloop -d learnloop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://learnloop:learnloop@db:5432/learnloop
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-not-set-in-local-development}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
