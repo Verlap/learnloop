@@ -121,8 +121,11 @@
       "topic": "Temas",
       "example": "Ejemplo",
       "concept": "Conceptos",
-      "question": "Preguntas para repasar"
+      "question": "Preguntas para repasar",
+      "ai_example": "Ejemplo adicional"
     },
-    "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente."
+    "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente.",
+    "aiLabel": "Ejemplo creado por IA",
+    "aiNotice": "Contenido generado: este ejemplo no está en tu material y puede tener errores."
   }
 }

@@ -52,6 +52,7 @@ RESPONSES: dict[str, dict[str, Any]] = {
 
 def review(content: str, *unsupported: str) -> dict[str, Any]:
     """A review of the statements in the content that rejects the ones with these texts."""
+    example = re.search(r"<(example-\w+)>\n(.*?)\n</\1>", content, re.DOTALL)
     statements = re.findall(r'<statement number="(\d+)">(.*?)</statement>', content, re.DOTALL)
     return {
         "verdicts": [
@@ -61,7 +62,14 @@ def review(content: str, *unsupported: str) -> dict[str, Any]:
                 "supported": text not in unsupported,
             }
             for number, text in statements
-        ]
+        ],
+        "example": {
+            "illustrates": example[2] not in unsupported,
+            "contradicts": False,
+            "adds_concepts": False,
+        }
+        if example
+        else None,
     }
 
 

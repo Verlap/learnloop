@@ -121,8 +121,11 @@
       "topic": "Topics",
       "example": "Example",
       "concept": "Concepts",
-      "question": "Review questions"
+      "question": "Review questions",
+      "ai_example": "Additional example"
     },
-    "disclaimer": "Generated with AI from your material. Check what matters in the source."
+    "disclaimer": "Generated with AI from your material. Check what matters in the source.",
+    "aiLabel": "Example created by AI",
+    "aiNotice": "Generated content: this example is not in your material and may have mistakes."
   }
 }
