@@ -15,10 +15,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const isJson = body !== undefined && !(body instanceof FormData);
   const response = await fetch(`/backend${path}`, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    // The browser sets the type of a form, because it includes the boundary between its parts.
+    headers: isJson ? { "Content-Type": "application/json" } : undefined,
+    body: isJson ? JSON.stringify(body) : (body as FormData | undefined),
   });
   if (!response.ok) {
     // A proxy in between may answer with something that is not our JSON.
@@ -36,4 +38,5 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
+  delete: (path: string) => request<void>("DELETE", path),
 };

@@ -23,7 +23,7 @@ Decisions that the plan left open.
 
 ## Language
 
-- The UI is bilingual (Spanish and English) with next-intl. Routes carry a locale prefix and are translated: `/es/materiales` and `/en/materials`, `/es/registro` and `/en/register`, `/es/ingresar` and `/en/login`, `/es/repasar` and `/en/review`.
+- The UI is bilingual (Spanish and English) with next-intl. Routes carry a locale prefix and are translated: `/es/materiales/{id}` and `/en/materials/{id}`, `/es/registro` and `/en/register`, `/es/ingresar` and `/en/login`, `/es/repasar` and `/en/review`.
 - Code, identifiers and commit messages are in English.
 - Generated content is always in the material's language, whatever the UI language.
 
@@ -44,6 +44,21 @@ Decisions that the plan left open.
 - Private pages check `GET /auth/me` in the browser and send people without a session to `/ingresar?next=…`. Only paths of this site are accepted as `next`. This guides people; the data is protected by the API.
 - Out of scope for the first version: deleting an account, password reset and email verification.
 
+## Forms
+
+- With Cache Components, Next.js hides the previous page instead of unmounting it, so its state survives. Forms are emptied when they are sent, and the account forms also when the person leaves the page.
+
+## Materials
+
+- Files are read with pypdf and python-docx. The type comes from the extension, and the content has to match it.
+- Scanned PDFs are not read (no OCR): they answer `NO_TEXT`. Recognizing text would add usage and could put content in the study material that the document does not have.
+- A TXT can be UTF-8, UTF-16 with a byte order mark, or Windows-1252.
+- The title of a file is its name without the extension. Pasted text needs a title of up to 200 characters.
+- `chars` counts the characters stored in the sections, and the 100,000 limit applies to that count. Text after the limit is not read.
+- A DOCX that expands to more than 50 MB answers `INVALID_FILE`, judging by the sizes its ZIP index declares. A DOCX with a password answers `NO_TEXT`, like a PDF.
+- Bodies over 4 MB (plus 64 KB for the form around the file) are cut while they arrive, on every endpoint.
+- `GET /materials/{id}` will include the generations from Phase 3 on.
+
 ## Generation
 
 - For quizzes the user chooses the question types (multiple choice, true or false, open). All three are selected by default, and the requested count is split among the selected types.
@@ -51,6 +66,6 @@ Decisions that the plan left open.
 
 ## Sections
 
-- **PDF:** one section per page, keeping the page number.
-- **DOCX:** split at heading styles; a section longer than about 3000 characters is split again at paragraph boundaries.
-- **TXT and pasted text:** paragraphs grouped into sections of about 3000 characters, never splitting a paragraph.
+- **PDF:** one section per page, keeping the page number. Pages without text give no section.
+- **DOCX:** split at heading styles; a section longer than about 3000 characters is split again at paragraph boundaries. Table rows are read as `a | b`.
+- **TXT and pasted text:** paragraphs grouped into sections of about 3000 characters, never splitting a paragraph. Paragraphs are separated by blank lines; in a text without any, each line is a paragraph.

@@ -29,13 +29,17 @@ class ApiError(Exception):
         self.body = ErrorResponse(code=code, message=message, retry_after=retry_after)
 
 
+def error_response(error: ApiError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.status_code,
+        content=error.body.model_dump(by_alias=True, exclude_none=True),
+    )
+
+
 async def _api_error_handler(_request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, ApiError):  # registered only for ApiError
         raise exc
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=exc.body.model_dump(by_alias=True, exclude_none=True),
-    )
+    return error_response(exc)
 
 
 async def _invalid_input_handler(_request: Request, exc: Exception) -> JSONResponse:

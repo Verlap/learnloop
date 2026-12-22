@@ -6,9 +6,8 @@ from uuid import UUID
 
 import jwt
 from fastapi import Depends, Request, Response
-from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import Db
 from app.errors import ApiError
 from app.models import User
 from app.settings import Settings
@@ -53,9 +52,7 @@ def _read_token(token: str, secret: str) -> tuple[UUID, datetime] | None:
         return None
 
 
-def get_current_user(
-    request: Request, response: Response, db: Annotated[Session, Depends(get_db)]
-) -> User:
+def get_current_user(request: Request, response: Response, db: Db) -> User:
     unauthorized = ApiError(401, "UNAUTHORIZED", "Log in to continue.")
     session = _read_token(
         request.cookies.get(COOKIE_NAME, ""), request.app.state.settings.jwt_secret

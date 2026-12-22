@@ -57,7 +57,7 @@ def test_me_with_a_token_signed_with_another_secret_is_401(client: TestClient) -
 
 def test_me_with_an_unsigned_token_is_401(client: TestClient) -> None:
     claims = jwt.decode(client.cookies[COOKIE], options={"verify_signature": False})
-    replace_token(client, jwt.encode(claims, None, "none"))
+    replace_token(client, jwt.encode(claims, "", "none"))
 
     assert_unauthorized(client)
 
