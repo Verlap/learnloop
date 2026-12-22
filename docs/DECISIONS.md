@@ -51,6 +51,7 @@ Decisions that the plan left open.
 ## Materials
 
 - Files are read with pypdf and python-docx. The type comes from the extension, and the content has to match it.
+- Scanned PDFs are not read (no OCR): they answer `NO_TEXT`. Recognizing text would add usage and could put content in the study material that the document does not have.
 - A TXT can be UTF-8, UTF-16 with a byte order mark, or Windows-1252.
 - The title of a file is its name without the extension. Pasted text needs a title of up to 200 characters.
 - `chars` counts the characters stored in the sections, and the 100,000 limit applies to that count. Text after the limit is not read.
