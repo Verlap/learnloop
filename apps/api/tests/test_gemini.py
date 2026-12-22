@@ -61,6 +61,15 @@ def test_asks_with_instructions_apart_a_schema_and_no_tools() -> None:
     assert request.extensions["timeout"]["read"] == 60
 
 
+def test_asks_for_little_thinking_to_answer_in_time() -> None:
+    server = Server(reply('{"text": "Hello"}'))
+
+    ask(server)
+
+    config = json.loads(server.requests[0].content)["generationConfig"]
+    assert config["thinkingConfig"]["thinkingLevel"].upper() == "LOW"
+
+
 @pytest.mark.parametrize(
     "respond",
     [
