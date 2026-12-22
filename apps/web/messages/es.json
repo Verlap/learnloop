@@ -5,6 +5,44 @@
   },
   "Home": {
     "title": "LearnLoop",
-    "tagline": "Convierte tu material en resúmenes, quizzes y tarjetas para estudiar."
+    "tagline": "Convierte tu material en resúmenes, quizzes y tarjetas para estudiar.",
+    "register": "Crear cuenta",
+    "login": "Ingresar"
+  },
+  "Auth": {
+    "registerTitle": "Crea tu cuenta",
+    "loginTitle": "Ingresa a tu cuenta",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Mínimo 10 caracteres.",
+    "registerSubmit": "Crear cuenta",
+    "loginSubmit": "Ingresar",
+    "submitting": "Enviando…",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "noAccount": "¿No tienes cuenta?",
+    "logout": "Cerrar sesión",
+    "errors": {
+      "nameRequired": "Escribe tu nombre.",
+      "nameTooLong": "El nombre puede tener hasta 100 caracteres.",
+      "emailInvalid": "Escribe un correo válido, como nombre@ejemplo.com.",
+      "emailTaken": "Ya existe una cuenta con este correo.",
+      "passwordRequired": "Escribe tu contraseña.",
+      "passwordTooShort": "La contraseña debe tener al menos 10 caracteres.",
+      "passwordTooLong": "La contraseña puede tener hasta 128 caracteres.",
+      "badCredentials": "El correo o la contraseña no son correctos.",
+      "rateLimited": "Demasiados intentos. Prueba de nuevo en {seconds, plural, one {# segundo} other {# segundos}}.",
+      "unexpected": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "Session": {
+    "loading": "Cargando…",
+    "error": "No pudimos comprobar tu sesión.",
+    "retry": "Reintentar"
+  },
+  "Materials": {
+    "title": "Mis materiales",
+    "greeting": "Hola, {name}",
+    "empty": "Todavía no tienes materiales."
   }
 }
