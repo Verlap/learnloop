@@ -4,11 +4,18 @@ Decisions taken before Phase 0 that the plan left open.
 
 ## Environment and tooling
 
-- **Development:** GitHub Codespaces with a devcontainer that includes Docker, Python, Node, Bun and make.
+- **Development:** locally in WSL2 Ubuntu with Docker Engine (no Docker Desktop), so `make` and `docker compose` behave as in CI.
+- **Runtimes:** Python 3.13, Node 26 (`.nvmrc`), PostgreSQL 18.
 - **Packages:** uv for the API, Bun for the web.
+- **Web tests:** Vitest, Testing Library and axe-core. Vitest cannot render async Server Components, so pages read translations synchronously and the locale comes from `next/root-params`.
 - **Lint and types:** Ruff and mypy (strict) for the API; ESLint (Next.js and jsx-a11y rules) and tsc for the web.
 - **Repository:** a single monorepo with `apps/api`, `apps/web` and `docs/`.
 - **Git:** one branch and one pull request per phase. The failing tests are committed before the implementation.
+
+## API
+
+- `GET /health` answers `200 { status: "ok" }`, or `503` with the error code `DATABASE_UNAVAILABLE` when the database does not respond. This code is not in the plan's error table.
+- The API types the web uses are generated from `openapi.json` (`make openapi`); CI fails when they are stale.
 
 ## Language
 

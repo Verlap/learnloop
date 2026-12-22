@@ -1,0 +1,19 @@
+from sqlalchemy import Engine, create_engine
+
+_PLAIN_SCHEME = "postgresql://"
+_DRIVER_SCHEME = "postgresql+psycopg://"
+
+
+def sqlalchemy_url(url: str) -> str:
+    """Use the psycopg 3 driver for plain postgresql:// URLs, such as the ones Neon gives."""
+    if url.startswith(_PLAIN_SCHEME):
+        return _DRIVER_SCHEME + url.removeprefix(_PLAIN_SCHEME)
+    return url
+
+
+def create_db_engine(url: str) -> Engine:
+    return create_engine(
+        sqlalchemy_url(url),
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 3},
+    )
