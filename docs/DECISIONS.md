@@ -67,7 +67,7 @@ Decisions that the plan left open.
 - The simple summary only uses an example that is in the material, or none.
 - **Prompt injection.** It cannot be ruled out, only made hard and harmless: the material goes apart from the instructions, between delimiters with a random part; the model has no tools, no web and only sees that material; answers follow a schema; the web renders basic Markdown without HTML, images or links. A quote proves that the text exists, not that the explanation is right.
 - The first generation makes 2 calls to Gemini and the next ones 1, or twice as many with retries. The limit of 10 counts generations, not calls, includes the failed ones, and deleting a material does not give them back.
-- Gemini thinks at its lowest level: with the default one, a summary of four paragraphs passed the 60 seconds.
+- Gemini thinks at its lowest level, since the task is to extract and rephrase and has 60 seconds. This does not avoid the timeouts of a busy model: on 22 December 2026, `gemini-3.8-flash` did not even answer a greeting in that time, while `gemini-3.5-flash-lite` took between 1 and 6 seconds.
 - When Gemini is busy, out of quota or does not answer in time, the retry waits 10 seconds.
 - Asking for what already exists answers `200` instead of `202`. A failed generation is made again.
 - Generations pending for over 5 minutes fail when the API starts and also when they are read, since one that was recent at the start would otherwise stay pending forever.

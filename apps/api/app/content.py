@@ -148,8 +148,12 @@ The quote must support what you wrote. Whatever has no exact quote is discarded.
 _OUTLINE = """
 Task: understand the material before anything is made from it.
 1. `main_idea`: what the material as a whole is about.
-2. `topics`: the topics it deals with, in order of appearance, between 1 and 12. For each one, a \
-short title and all the sections that deal with it. A section can be in several topics. Every \
+2. `topics`: the topics it deals with, in order of appearance, up to 12. Divide by subject, not by \
+section: sections are only cuts in the text, and a single one often has several topics. A topic is \
+something that could be studied and asked about on its own, so do not join different concepts \
+under one title; a title that needs "and" is usually two topics. Go through the text paragraph by \
+paragraph and check that what each one explains is in some topic. For each topic give a short \
+title and all the sections that deal with it. Several topics can share a section. Every \
 section with content to study has to be in at least one topic; leave out only covers, indexes, \
 bibliographies and the like.
 """
