@@ -5,6 +5,44 @@
   },
   "Home": {
     "title": "LearnLoop",
-    "tagline": "Turn your own material into summaries, quizzes and flashcards to study."
+    "tagline": "Turn your own material into summaries, quizzes and flashcards to study.",
+    "register": "Create account",
+    "login": "Log in"
+  },
+  "Auth": {
+    "registerTitle": "Create your account",
+    "loginTitle": "Log in to your account",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "registerSubmit": "Create account",
+    "loginSubmit": "Log in",
+    "submitting": "Sending…",
+    "haveAccount": "Already have an account?",
+    "noAccount": "Don't have an account?",
+    "logout": "Log out",
+    "errors": {
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name can have up to 100 characters.",
+      "emailInvalid": "Enter a valid email, such as name@example.com.",
+      "emailTaken": "An account with this email already exists.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "The password must have at least 10 characters.",
+      "passwordTooLong": "The password can have up to 128 characters.",
+      "badCredentials": "The email or the password is not correct.",
+      "rateLimited": "Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+      "unexpected": "Something went wrong. Try again."
+    }
+  },
+  "Session": {
+    "loading": "Loading…",
+    "error": "We could not check your session.",
+    "retry": "Try again"
+  },
+  "Materials": {
+    "title": "My materials",
+    "greeting": "Hi, {name}",
+    "empty": "You don't have any materials yet."
   }
 }

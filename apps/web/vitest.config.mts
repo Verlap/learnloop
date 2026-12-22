@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
+    // Processed by Vite so that tests can mock next/navigation inside it.
+    server: { deps: { inline: ["next-intl"] } },
     include: ["src/**/*.test.{ts,tsx}"],
   },
 });

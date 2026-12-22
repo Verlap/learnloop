@@ -1,4 +1,8 @@
+from collections.abc import Iterator
+
+from fastapi import Request
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
 
 _PLAIN_SCHEME = "postgresql://"
 _DRIVER_SCHEME = "postgresql+psycopg://"
@@ -17,3 +21,9 @@ def create_db_engine(url: str) -> Engine:
         pool_pre_ping=True,
         connect_args={"connect_timeout": 3},
     )
+
+
+def get_db(request: Request) -> Iterator[Session]:
+    """A database session per request. Nothing is saved unless the endpoint commits."""
+    with Session(request.app.state.engine, expire_on_commit=False) as session:
+        yield session
