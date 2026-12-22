@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import health
+from app import auth, health
 from app.clock import Clock, utc_now
 from app.db import create_db_engine
 from app.errors import register_error_handlers
+from app.login_limit import LoginLimiter
 from app.settings import Settings
 
 
@@ -24,6 +25,8 @@ def create_app(settings: Settings | None = None, clock: Clock = utc_now) -> Fast
     app.state.settings = settings
     app.state.engine = engine
     app.state.clock = clock
+    app.state.login_limiter = LoginLimiter(clock)
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app

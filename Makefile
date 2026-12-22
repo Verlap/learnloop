@@ -2,7 +2,7 @@ API := apps/api
 WEB := apps/web
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db test test-api test-web lint typecheck openapi check-openapi check
+.PHONY: help install up down db migrate test test-api test-web lint typecheck openapi check-openapi check
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -19,6 +19,9 @@ down: ## Stop the containers
 
 db: ## Start only PostgreSQL and wait until it is ready
 	docker compose up -d --wait db
+
+migrate: ## Apply the migrations to DATABASE_URL (Docker does it on start)
+	cd $(API) && uv run alembic upgrade head
 
 test: db test-api test-web ## Run every test
 

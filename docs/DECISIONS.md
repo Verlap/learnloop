@@ -1,6 +1,6 @@
 # Technical decisions
 
-Decisions taken before Phase 0 that the plan left open.
+Decisions that the plan left open.
 
 ## Environment and tooling
 
@@ -17,9 +17,13 @@ Decisions taken before Phase 0 that the plan left open.
 - `GET /health` answers `200 { status: "ok" }`, or `503` with the error code `DATABASE_UNAVAILABLE` when the database does not respond. This code is not in the plan's error table.
 - The API types the web uses are generated from `openapi.json` (`make openapi`); CI fails when they are stale.
 
+- Migrations use Alembic (`apps/api/migrations`) and run when the API container starts.
+- `INVALID_INPUT` names the invalid fields in `message`, never their values.
+- API tests use their own database (`learnloop_test`), created on the first run, because they empty the tables.
+
 ## Language
 
-- The UI is bilingual (Spanish and English) with next-intl. Routes carry a locale prefix and are translated: `/es/registro` and `/en/register`, `/es/ingresar` and `/en/login`, `/es/repasar` and `/en/review`.
+- The UI is bilingual (Spanish and English) with next-intl. Routes carry a locale prefix and are translated: `/es/materiales` and `/en/materials`, `/es/registro` and `/en/register`, `/es/ingresar` and `/en/login`, `/es/repasar` and `/en/review`.
 - Code, identifiers and commit messages are in English.
 - Generated content is always in the material's language, whatever the UI language.
 
@@ -32,7 +36,12 @@ Decisions taken before Phase 0 that the plan left open.
 
 ## Accounts
 
-- The session is a 7-day JWT in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. It is reissued on use when less than 3 days remain. There is no refresh token table.
+- The session is a 7-day JWT in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. It is reissued on use when less than 3 days remain. There is no refresh token table, so logging out deletes the cookie but does not revoke the token.
+- Registering also logs the person in.
+- Emails are stored in lowercase, so `Ana@x.com` and `ana@x.com` are the same account. Passwords have 10 to 128 characters and names up to 100.
+- A failed login answers `401 UNAUTHORIZED` with the same body whether or not the email exists, and takes the same time.
+- The login limit (5 failures per email in a rolling minute) lives in memory: it assumes a single API process and resets when it restarts. A blocked email is refused even with the right password, and a successful login clears its failures.
+- Private pages check `GET /auth/me` in the browser and send people without a session to `/ingresar?next=…`. Only paths of this site are accepted as `next`. This guides people; the data is protected by the API.
 - Out of scope for the first version: deleting an account, password reset and email verification.
 
 ## Generation

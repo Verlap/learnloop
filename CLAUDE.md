@@ -34,6 +34,7 @@ Run from the repo root (inside WSL Ubuntu, where Docker runs):
 | --- | --- |
 | `make install` | Install API and web dependencies |
 | `make up` | PostgreSQL, API on :8000 and web on :3000 with Docker |
+| `make migrate` | Apply the migrations to `DATABASE_URL`; `make up` already does it |
 | `make test` | Start the database and run every test |
 | `make lint` / `make typecheck` | Ruff + ESLint / mypy strict + tsc |
 | `make openapi` | Regenerate `apps/api/openapi.json` and `apps/web/src/lib/api/schema.ts`; run it after changing an endpoint and commit both |
