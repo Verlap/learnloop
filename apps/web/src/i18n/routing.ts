@@ -9,5 +9,6 @@ export const routing = defineRouting({
     "/register": { es: "/registro", en: "/register" },
     "/login": { es: "/ingresar", en: "/login" },
     "/materials": { es: "/materiales", en: "/materials" },
+    "/materials/[id]": { es: "/materiales/[id]", en: "/materials/[id]" },
   },
 });
