@@ -36,7 +36,13 @@ class GeminiModel:
                 ),
             )
             return schema.model_validate_json(response.text or "")
-        except (errors.APIError, httpx2.HTTPError) as exc:
-            raise ModelError(f"Gemini failed: {type(exc).__name__}") from exc
+        except errors.APIError as exc:
+            # Only the code and its name: the details could repeat part of the material.
+            raise ModelError(
+                f"Gemini failed: {exc.code} {exc.status}",
+                temporary=exc.code == 429 or exc.code >= 500,
+            ) from exc
+        except httpx2.HTTPError as exc:
+            raise ModelError(f"Gemini failed: {type(exc).__name__}", temporary=True) from exc
         except ValidationError as exc:
             raise ModelError("Gemini answered something that does not match the schema") from exc

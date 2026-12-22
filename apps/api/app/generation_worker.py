@@ -17,7 +17,7 @@ from app.models import Generation, Material, Section, Summary, Topic
 
 logger = logging.getLogger(__name__)
 
-# Longer than the worst case: two steps with two attempts of 60 seconds.
+# Longer than the worst case: two steps with two attempts of 60 seconds, and a wait between them.
 LOST_AFTER = timedelta(minutes=5)
 _FAILED = {"status": "failed", "error_code": "GENERATION_FAILED"}
 

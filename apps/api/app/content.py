@@ -4,20 +4,26 @@ Everything starts from the outline: what the material is about and its topics. E
 content belongs to a topic and quotes the material; what cannot be found there is discarded.
 """
 
+import logging
 import secrets
 import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from time import sleep
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.llm import LanguageModel, ModelError
 
+logger = logging.getLogger(__name__)
+
 Style = Literal["brief", "detailed", "simple", "study_guide"]
 BlockKind = Literal["idea", "topic", "example", "concept", "question"]
 
 ATTEMPTS = 2
+# When Gemini is busy, repeating at once usually fails again.
+RETRY_WAIT_SECONDS = 10
 MIN_SUPPORTED = 0.8
 # Shorter quotes appear in any text and prove nothing.
 MIN_QUOTE_CHARS = 12
@@ -287,6 +293,8 @@ def _with_retry[T](attempt: Callable[[], T]) -> T:
     for _ in range(ATTEMPTS - 1):
         try:
             return attempt()
-        except ModelError:
-            continue
+        except ModelError as exc:
+            logger.warning("Trying again: %s", exc)
+            if exc.temporary:
+                sleep(RETRY_WAIT_SECONDS)
     return attempt()
