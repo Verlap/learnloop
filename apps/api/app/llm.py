@@ -4,7 +4,14 @@ from pydantic import BaseModel
 
 
 class ModelError(Exception):
-    """The model did not answer in time, failed, or answered something that is not valid."""
+    """The model did not answer in time, failed, or answered something that is not valid.
+
+    `temporary` means that the service was busy or out of reach, so waiting can help.
+    """
+
+    def __init__(self, message: str, *, temporary: bool = False) -> None:
+        super().__init__(message)
+        self.temporary = temporary
 
 
 class LanguageModel(Protocol):

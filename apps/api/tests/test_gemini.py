@@ -81,3 +81,24 @@ def test_failures_are_model_errors_after_a_single_request(
         ask(server)
 
     assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "name", "temporary"),
+    [
+        (503, "UNAVAILABLE", True),
+        (504, "DEADLINE_EXCEEDED", True),
+        (429, "RESOURCE_EXHAUSTED", True),
+        (400, "INVALID_ARGUMENT", False),
+    ],
+)
+def test_the_error_says_what_happened_and_whether_waiting_helps(
+    status: int, name: str, temporary: bool
+) -> None:
+    body = {"error": {"code": status, "status": name, "message": "Details"}}
+    server = Server(lambda _: httpx2.Response(status, json=body))
+
+    with pytest.raises(ModelError, match=f"{status} {name}") as excinfo:
+        ask(server)
+
+    assert excinfo.value.temporary is temporary
