@@ -32,7 +32,7 @@ test-web: ## Run the web tests
 	cd $(WEB) && bun run test
 
 test-llm: ## Try the prompts with the real Gemini, by hand (uses quota; needs .env)
-	cd $(API) && uv run --env-file ../../.env python -m scripts.try_llm
+	cd $(API) && uv run --env-file ../../.env python -m scripts.try_llm $(SAMPLE)
 
 lint: ## Lint and check formatting
 	cd $(API) && uv run ruff check . && uv run ruff format --check .

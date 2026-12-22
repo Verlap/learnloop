@@ -33,6 +33,8 @@ class GeminiModel:
                     system_instruction=instructions,
                     response_mime_type="application/json",
                     response_json_schema=schema.model_json_schema(),
+                    # The task is to extract and rephrase; more thinking can pass the time limit.
+                    thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
                 ),
             )
             return schema.model_validate_json(response.text or "")
