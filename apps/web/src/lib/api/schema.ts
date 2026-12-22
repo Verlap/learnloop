@@ -366,7 +366,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "idea" | "topic" | "example" | "concept" | "question";
+            kind: "idea" | "topic" | "example" | "ai_example" | "concept" | "question";
             /**
              * Topic Id
              * Format: uuid

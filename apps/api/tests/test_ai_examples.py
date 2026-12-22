@@ -9,7 +9,7 @@ from tests.accounts import register
 from tests.fake_model import CITE_ENERGY, INVENTED, ITEMS, FakeModel, item, review
 from tests.generations import new_material, request_summary, result
 
-MADE_UP = {"topic": 3, "text": "A runner breathes faster."}
+MADE_UP: dict[str, Any] = {"topic": 3, "text": "A runner breathes faster."}
 
 
 @pytest.fixture(autouse=True)

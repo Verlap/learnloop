@@ -14,6 +14,7 @@ import {
 } from "@/lib/generations/generations";
 import type { MaterialWithSections } from "@/lib/materials/materials";
 
+import { AiContent } from "./ai-content";
 import { GeneratedMarkdown } from "./generated-markdown";
 import { Sources } from "./sources";
 
@@ -137,6 +138,7 @@ function SummaryContent({ content, sections }: ContentProps) {
 
   return (
     <div className="flex flex-col gap-5">
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">{t("disclaimer")}</p>
       {content.missing_topics.length > 0 && (
         <p className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
           {t("missingTopics", { topics: format.list(content.missing_topics) })}
@@ -154,12 +156,23 @@ function SummaryContent({ content, sections }: ContentProps) {
           </ul>
         </div>
       ))}
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">{t("disclaimer")}</p>
     </div>
   );
 }
 
 function Block({ block, sections }: { block: SummaryBlock; sections: Sections }) {
+  const t = useTranslations("Study");
+
+  if (block.kind === "ai_example") {
+    return (
+      <li>
+        <AiContent label={t("aiLabel")} notice={t("aiNotice")}>
+          <GeneratedMarkdown>{block.body_md}</GeneratedMarkdown>
+        </AiContent>
+      </li>
+    );
+  }
+
   return (
     <li className="flex flex-col gap-1">
       {block.heading && <h4 className="font-semibold">{block.heading}</h4>}

@@ -113,7 +113,7 @@ def get_generation(
     content = None
     if generation.status == "ready":
         blocks = db.get_one(Summary, generation.id).blocks
-        included = {block["topic_id"] for block in blocks}
+        included = {block["topic_id"] for block in blocks if block["kind"] != "ai_example"}
         content = SummaryContent.model_validate(
             {
                 "blocks": blocks,

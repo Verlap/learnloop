@@ -3,9 +3,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
 
-from app.llm import ModelError
-
-TIMEOUT_SECONDS = 60
+from app.llm import MAX_CALL_SECONDS, ModelError
 
 
 class GeminiModel:
@@ -19,7 +17,7 @@ class GeminiModel:
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
-                timeout=TIMEOUT_SECONDS * 1000,
+                timeout=MAX_CALL_SECONDS * 1000,
                 httpx_client=httpx2.Client(transport=transport) if transport else None,
             ),
         )

@@ -18,6 +18,7 @@ from app.content import Material, Style, make_outline, make_summary
 from app.extraction import extract_file
 from app.gemini import GeminiModel
 from app.llm import LanguageModel, ModelError
+from app.review import Review
 from app.settings import Settings
 
 SAMPLES = Path(__file__).parent.parent / "samples"
@@ -37,6 +38,12 @@ class TimedModel:
         try:
             answer = self._model.generate(instructions=instructions, content=content, schema=schema)
             result = "ok"
+            if isinstance(answer, Review):
+                for verdict in answer.verdicts:
+                    if verdict.added.strip() or not verdict.supported:
+                        print(f"    removed #{verdict.statement}: adds {verdict.added!r}")
+                if answer.example:
+                    print(f"    example: {answer.example}")
             return answer
         finally:
             print(f"  · {schema.__name__}: {result} in {monotonic() - start:.1f} s", flush=True)

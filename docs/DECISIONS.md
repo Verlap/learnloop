@@ -64,9 +64,11 @@ Decisions that the plan left open.
 - **Say what is left out.** The code, not the model, compares: sections in no topic are pointed out in the material, and topics that a summary does not cover are named in it. It cannot notice a topic that the model missed inside a section it did assign.
 - **Quotes everywhere, also in summaries.** The main idea, each topic and each part of a summary quote the material. A part is discarded when any of its quotes is not in the section it names, or has under 12 characters (unless the whole section is shorter). Under 80 % of supported parts, the step is repeated once and then fails.
 - A summary is stored as a list of parts (`kind`, `heading`, `body_md`, `citations`), not as a single Markdown text as the plan said, so that each part links to its source.
-- The simple summary only uses an example that is in the material, or none.
+- **A second review.** A quote does not prove that the text next to it adds nothing, so another call checks each sentence against the material and the code removes the ones without support. Under 80 % of the parts left, the summary is written again once, knowing what was rejected. A main idea without support is replaced by its quote. Without a review nothing is shown. The titles of topics, terms and questions are not reviewed.
+- **Examples.** The simple summary uses an example of the material, with its quote. If there is none, the model can make one up: it is stored as `ai_example`, without quotes, and has its own review (it illustrates an idea, does not contradict the material and adds no concepts). If it does not pass, it is left out. It never covers a topic and is never used for quizzes or flashcards.
+- **Content that is not in the material** goes in a box (`AiContent`) with a visible label. With the mouse or the keyboard focus it shows a longer notice, and screen readers announce the label and the notice before the content.
 - **Prompt injection.** It cannot be ruled out, only made hard and harmless: the material goes apart from the instructions, between delimiters with a random part; the model has no tools, no web and only sees that material; answers follow a schema; the web renders basic Markdown without HTML, images or links. A quote proves that the text exists, not that the explanation is right.
-- The first generation makes 2 calls to Gemini and the next ones 1, or twice as many with retries. The limit of 10 counts generations, not calls, includes the failed ones, and deleting a material does not give them back.
+- The first generation of a material makes 4 calls to Gemini and the next ones 2, and more with retries. No call starts if it could end after 280 seconds, so that the work ends before it is taken for lost. The limit of 10 counts generations, not calls, includes the failed ones, and deleting a material does not give them back.
 - Gemini thinks at its lowest level, since the task is to extract and rephrase and has 60 seconds. This does not avoid the timeouts of a busy model: on 22 December 2026, `gemini-3.8-flash` did not even answer a greeting in that time, while `gemini-3.5-flash-lite` took between 1 and 6 seconds.
 - When Gemini is busy, out of quota or does not answer in time, the retry waits 10 seconds.
 - Asking for what already exists answers `200` instead of `202`. A failed generation is made again.
@@ -75,6 +77,11 @@ Decisions that the plan left open.
 
 - For quizzes the user chooses the question types (multiple choice, true or false, open). All three are selected by default, and the requested count is split among the selected types.
 - Regenerating creates a new generation and keeps the previous one, with its attempts and flashcard progress.
+
+## Quizzes (Phase 4)
+
+- An open answer is right when it points to the right idea, even if it uses other words or an example of the person's own. It is never compared word for word with the model answer.
+- The model answer of an open question is announced as generated content, like the examples.
 
 ## Sections
 

@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Sequence
 from datetime import datetime, timedelta
+from time import monotonic
 from typing import Any
 from uuid import UUID
 
@@ -12,13 +13,14 @@ from sqlalchemy.orm import Session
 
 from app.content import Citation, make_outline, make_summary
 from app.content import Material as MaterialText
-from app.llm import LanguageModel, ModelError
+from app.llm import DeadlineModel, LanguageModel, ModelError
 from app.models import Generation, Material, Section, Summary, Topic
 
 logger = logging.getLogger(__name__)
 
-# Longer than the worst case: two steps with two attempts of 60 seconds, and a wait between them.
 LOST_AFTER = timedelta(minutes=5)
+# The work gives up before it can be taken for lost.
+MAX_SECONDS = 280
 _FAILED = {"status": "failed", "error_code": "GENERATION_FAILED"}
 
 
@@ -43,7 +45,7 @@ def fail_lost_on_startup(engine: Engine, now: datetime) -> None:
 
 def run_generation(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
     try:
-        _run(engine, model, generation_id)
+        _run(engine, DeadlineModel(model, MAX_SECONDS, monotonic), generation_id)
     except Exception as exc:
         # Whatever happens, it must not stay pending. The log never includes the material.
         if isinstance(exc, ModelError):
