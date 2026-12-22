@@ -66,8 +66,9 @@ def test_asks_for_little_thinking_to_answer_in_time() -> None:
 
     ask(server)
 
-    config = json.loads(server.requests[0].content)["generationConfig"]
-    assert config["thinkingConfig"]["thinkingLevel"].upper() == "LOW"
+    thinking = json.loads(server.requests[0].content)["generationConfig"]["thinkingConfig"]
+    # Google's APIs take both spellings, and which one is sent depends on the SDK.
+    assert (thinking.get("thinkingLevel") or thinking.get("thinking_level")) == "LOW"
 
 
 @pytest.mark.parametrize(
