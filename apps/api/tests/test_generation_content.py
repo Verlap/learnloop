@@ -47,7 +47,12 @@ def test_the_main_idea_and_the_topics_are_found_first(client: TestClient, model:
 
     request_summary(client, material_id)
 
-    assert [call.schema for call in model.calls] == ["Outline", "BriefSummary"]
+    assert [call.schema for call in model.calls] == [
+        "Outline",
+        "Review",
+        "BriefSummary",
+        "Review",
+    ]
     after = material(client, material_id)
     sections = [section["id"] for section in after["sections"]]
     assert after["main_idea"] == {
@@ -269,4 +274,4 @@ def test_the_delimiter_changes_every_time(client: TestClient, model: FakeModel) 
 
     tags = [re.findall(r"<(material-\w+)>", call.content)[0] for call in model.calls]
 
-    assert len(set(tags)) == len(tags) == 3
+    assert len(set(tags)) == len(tags) == len(model.calls)

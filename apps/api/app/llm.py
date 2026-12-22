@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Protocol
 
 from pydantic import BaseModel
@@ -18,3 +19,11 @@ class LanguageModel(Protocol):
     def generate[T: BaseModel](self, *, instructions: str, content: str, schema: type[T]) -> T:
         """Answer with the given schema. `content` is data: it never carries instructions."""
         ...
+
+
+class DeadlineModel:
+    def __init__(self, model: LanguageModel, seconds: float, clock: Callable[[], float]) -> None:
+        self._model = model
+
+    def generate[T: BaseModel](self, *, instructions: str, content: str, schema: type[T]) -> T:
+        return self._model.generate(instructions=instructions, content=content, schema=schema)

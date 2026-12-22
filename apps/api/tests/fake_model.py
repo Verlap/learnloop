@@ -1,5 +1,6 @@
 """Stands in for Gemini with stored responses about TEXT."""
 
+import re
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
@@ -49,6 +50,21 @@ RESPONSES: dict[str, dict[str, Any]] = {
 }
 
 
+def review(content: str, *unsupported: str) -> dict[str, Any]:
+    """A review of the statements in the content that rejects the ones with these texts."""
+    statements = re.findall(r'<statement number="(\d+)">(.*?)</statement>', content, re.DOTALL)
+    return {
+        "verdicts": [
+            {
+                "statement": int(number),
+                "added": text if text in unsupported else "",
+                "supported": text not in unsupported,
+            }
+            for number, text in statements
+        ]
+    }
+
+
 @dataclass(frozen=True)
 class Call:
     instructions: str
@@ -60,6 +76,8 @@ class FakeModel:
     def __init__(self) -> None:
         self.calls: list[Call] = []
         self._next: dict[str, list[dict[str, Any] | Exception]] = {}
+        # Statements that every review rejects.
+        self.unsupported: list[str] = []
 
     def answer(self, schema: str, *responses: dict[str, Any] | Exception) -> None:
         """Give these responses, in order, before going back to the usual one."""
@@ -71,7 +89,12 @@ class FakeModel:
     def generate[T: BaseModel](self, *, instructions: str, content: str, schema: type[T]) -> T:
         self.calls.append(Call(instructions, content, schema.__name__))
         queue = self._next.get(schema.__name__)
-        response = queue.pop(0) if queue else deepcopy(RESPONSES[schema.__name__])
+        if queue:
+            response = queue.pop(0)
+        elif schema.__name__ == "Review":
+            response = review(content, *self.unsupported)
+        else:
+            response = deepcopy(RESPONSES[schema.__name__])
         if isinstance(response, Exception):
             raise response
         try:

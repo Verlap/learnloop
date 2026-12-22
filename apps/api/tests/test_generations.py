@@ -48,7 +48,7 @@ def test_each_style_has_its_own_prompt_and_schema(client: TestClient, model: Fak
     for style in STYLES:
         assert result(client, request_summary(client, material_id, style))["status"] == "ready"
 
-    summaries = [call for call in model.calls if call.schema != "Outline"]
+    summaries = [call for call in model.calls if call.schema not in ("Outline", "Review")]
     assert len({call.schema for call in summaries}) == 4
     assert len({call.instructions for call in summaries}) == 4
 
