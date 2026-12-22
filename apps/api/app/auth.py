@@ -2,35 +2,27 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import Db
 from app.errors import INVALID_INPUT_RESPONSE, ApiError, ErrorResponse
 from app.login_limit import LoginLimiter
 from app.models import User
 from app.passwords import hash_password, verify_password
 from app.session import CurrentUser, end_session, start_session
+from app.validation import without_null
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-Db = Annotated[Session, Depends(get_db)]
-
-
-def _without_null(value: str) -> str:
-    if "\x00" in value:  # PostgreSQL cannot store it
-        raise ValueError("Null characters are not allowed")
-    return value
 
 
 class RegisterRequest(BaseModel):
     name: Annotated[
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
-        AfterValidator(_without_null),
+        AfterValidator(without_null),
     ]
     email: Annotated[EmailStr, AfterValidator(str.lower)]
     password: Annotated[str, StringConstraints(min_length=10, max_length=128)]
@@ -41,7 +33,7 @@ class LoginRequest(BaseModel):
     email: Annotated[
         str,
         StringConstraints(strip_whitespace=True, to_lower=True, max_length=320),
-        AfterValidator(_without_null),
+        AfterValidator(without_null),
     ]
     password: Annotated[str, StringConstraints(max_length=128)]
 

@@ -31,6 +31,12 @@ export function AuthForm({
     formRef.current?.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
   }, [fieldErrors]);
 
+  // Next.js keeps the page hidden after leaving it; the password must not stay there.
+  useEffect(() => {
+    const form = formRef.current;
+    return () => form?.reset();
+  }, []);
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;

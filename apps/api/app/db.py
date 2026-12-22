@@ -1,6 +1,7 @@
 from collections.abc import Iterator
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
@@ -27,3 +28,6 @@ def get_db(request: Request) -> Iterator[Session]:
     """A database session per request. Nothing is saved unless the endpoint commits."""
     with Session(request.app.state.engine, expire_on_commit=False) as session:
         yield session
+
+
+Db = Annotated[Session, Depends(get_db)]
