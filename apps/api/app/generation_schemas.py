@@ -36,10 +36,17 @@ class SummaryBlock(BaseModel):
     citations: list[SourceCitation]
 
 
+class MissingPoints(BaseModel):
+    topic: str
+    points: list[str]
+
+
 class SummaryContent(BaseModel):
     blocks: list[SummaryBlock]
     # Titles of the topics of the material that no block deals with.
     missing_topics: list[str]
+    # Key points left out of the topics that it does deal with. Only for the complete styles.
+    missing_points: list[MissingPoints]
 
 
 class GenerationResponse(BaseModel):

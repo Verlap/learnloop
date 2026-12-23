@@ -1,11 +1,12 @@
-import math
-from datetime import datetime, timedelta
+from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
+from app.content import Material as MaterialText
+from app.content import Style, estimate_calls
 from app.db import Db
 from app.errors import INVALID_INPUT_RESPONSE, ApiError, ErrorResponse
 from app.generation_schemas import (
@@ -14,10 +15,11 @@ from app.generation_schemas import (
     GenerationResponse,
     SummaryContent,
 )
-from app.generation_worker import fail_lost, run_generation
+from app.generation_worker import fail_lost, plan_of, run_generation
 from app.materials import NOT_FOUND_RESPONSE, OwnMaterial
-from app.models import Generation, GenerationRequest, Material, Summary, User
+from app.models import Generation, Material, Summary, Topic
 from app.session import CurrentUser
+from app.usage import lock_usage, reserve_calls
 
 router = APIRouter(
     tags=["generations"],
@@ -28,8 +30,8 @@ router = APIRouter(
     },
 )
 
-DAILY_LIMIT = 10
-DAY = timedelta(hours=24)
+# The styles that promise to explain everything. The others only answer for whole topics.
+COMPLETE_STYLES = ("detailed", "study_guide")
 
 
 @router.post(
@@ -38,7 +40,7 @@ DAY = timedelta(hours=24)
     response_model=GenerationResponse,
     responses={
         200: {"model": GenerationResponse, "description": "It already existed"},
-        429: {"model": ErrorResponse, "description": "The daily limit was reached"},
+        429: {"model": ErrorResponse, "description": "RATE_LIMITED or DEMO_LIMIT_REACHED"},
     },
 )
 def create_generation(
@@ -52,8 +54,7 @@ def create_generation(
 ) -> Generation:
     now: datetime = request.app.state.clock()
     fail_lost(db, now)
-    # One request at a time per person, so that simultaneous ones cannot pass the limit.
-    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    lock_usage(db)
 
     options = body.options.model_dump()
     existing = db.scalar(
@@ -71,29 +72,23 @@ def create_generation(
         response.status_code = 200
         return existing
 
-    _count_towards_limit(db, user.id, now)
+    calls = _expected_calls(material, body.options.style)
+    usage = reserve_calls(db, request.app.state.settings, user.id, calls, now)
     generation = Generation(
         material_id=material.id, kind=body.kind, options=options, status="pending", created_at=now
     )
     db.add(generation)
     db.commit()
     background.add_task(
-        run_generation, request.app.state.engine, request.app.state.model, generation.id
+        run_generation, request.app.state.engine, request.app.state.model, generation.id, usage.id
     )
     return generation
 
 
-def _count_towards_limit(db: Session, user_id: UUID, now: datetime) -> None:
-    recent = db.scalars(
-        select(GenerationRequest.created_at)
-        .where(GenerationRequest.user_id == user_id, GenerationRequest.created_at > now - DAY)
-        .order_by(GenerationRequest.created_at.desc())
-        .limit(DAILY_LIMIT)
-    ).all()
-    if len(recent) == DAILY_LIMIT:
-        retry_after = math.ceil((recent[-1] + DAY - now).total_seconds())
-        raise ApiError(429, "RATE_LIMITED", "The daily limit was reached.", retry_after)
-    db.add(GenerationRequest(user_id=user_id, created_at=now))
+def _expected_calls(material: Material, style: Style) -> int:
+    text = MaterialText([section.text for section in material.sections])
+    topics = plan_of(material) if material.main_idea is not None else None
+    return estimate_calls(text, len(material.sections), topics, style)
 
 
 @router.get("/generations/{generation_id}", response_model=GenerationDetailResponse)
@@ -113,14 +108,38 @@ def get_generation(
     content = None
     if generation.status == "ready":
         blocks = db.get_one(Summary, generation.id).blocks
-        included = {block["topic_id"] for block in blocks if block["kind"] != "ai_example"}
         content = SummaryContent.model_validate(
             {
                 "blocks": blocks,
                 "missing_topics": [
-                    topic.title for topic in material.topics if str(topic.id) not in included
+                    topic.title for topic, points in _covered(material, blocks) if points is None
                 ],
+                "missing_points": _missing_points(material, blocks)
+                if generation.options["style"] in COMPLETE_STYLES
+                else [],
             }
         )
     base = GenerationResponse.model_validate(generation)
     return GenerationDetailResponse(**base.model_dump(), content=content)
+
+
+def _covered(
+    material: Material, blocks: list[dict[str, Any]]
+) -> list[tuple[Topic, set[int] | None]]:
+    """Each topic with the points that were explained, or None if it is missing as a whole."""
+    points: dict[str, set[int]] = {}
+    for block in blocks:
+        if block["kind"] != "ai_example":
+            points.setdefault(block["topic_id"], set()).update(block.get("points", []))
+    return [(topic, points.get(str(topic.id))) for topic in material.topics]
+
+
+def _missing_points(material: Material, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    missing = []
+    for topic, covered in _covered(material, blocks):
+        if covered is None:
+            continue
+        titles = [p["title"] for number, p in enumerate(topic.points) if number not in covered]
+        if titles:
+            missing.append({"topic": topic.title, "points": titles})
+    return missing

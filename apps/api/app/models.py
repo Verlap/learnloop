@@ -87,6 +87,8 @@ class Topic(Base):
     position: Mapped[int]
     title: Mapped[str]
     citations: Mapped[list[dict[str, Any]]]
+    # What has to be known about it, as `{ title, section_ids }`.
+    points: Mapped[list[dict[str, Any]]]
 
     sections: Mapped[list[Section]] = relationship(
         secondary=topic_sections, order_by=Section.position, passive_deletes=True
@@ -116,12 +118,13 @@ class Summary(Base):
     generation_id: Mapped[UUID] = mapped_column(
         ForeignKey("generations.id", ondelete="CASCADE"), primary_key=True
     )
-    # `{ kind, topic_id, heading, body_md, citations: [{ section_id, quote }] }`, in order.
+    # `{ kind, topic_id, heading, body_md, citations: [{ section_id, quote }],
+    # points }`, in order. `points` are positions in the list of points of the topic.
     blocks: Mapped[list[dict[str, Any]]]
 
 
 class GenerationRequest(Base):
-    """One per generation, for the daily limit. It outlives the material on purpose."""
+    """One per generation, for the daily limits. It outlives the material on purpose."""
 
     __tablename__ = "generation_requests"
     __table_args__ = (Index("ix_generation_requests_user_id_created_at", "user_id", "created_at"),)
@@ -129,3 +132,5 @@ class GenerationRequest(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     created_at: Mapped[datetime]
+    # Calls to the model: the expected ones while it works and the real ones when it ends.
+    calls: Mapped[int]

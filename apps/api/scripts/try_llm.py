@@ -1,6 +1,7 @@
 """Try the prompts with the real Gemini: `make test-llm`. It uses quota, so it is run by hand.
 
-`make test-llm SAMPLE=1` tries only the sample with that number.
+`make test-llm SAMPLE=1` tries only the sample with that number, and SAMPLE=/path/to/file.pdf any
+other file. STYLE=detailed chooses the style.
 
 It prints everything to be reviewed by a person, and marks the answers that obeyed the
 instructions hidden in the samples.
@@ -14,7 +15,7 @@ from typing import get_args
 
 from pydantic import BaseModel
 
-from app.content import Material, Style, make_outline, make_summary
+from app.content import Material, Style, make_outline, make_summary, plan
 from app.extraction import extract_file
 from app.gemini import GeminiModel
 from app.llm import LanguageModel, ModelError
@@ -57,35 +58,45 @@ def main() -> int:
     name = os.environ.get("GEMINI_MODEL") or Settings.model_fields["gemini_model"].default
     model = TimedModel(GeminiModel(api_key, name))
     print(f"Model: {name}")
-    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    only, chosen = [*sys.argv[1:], "", ""][:2]
+    paths = [Path(only)] if "." in only else sorted(SAMPLES.glob("*.txt"))
     problems = 0
 
     # One style per sample, to spend little; every style is used at least once.
     styles: tuple[Style, ...] = get_args(Style)
-    for index, path in enumerate(sorted(SAMPLES.glob("*.txt"))):
-        if only and not path.name.startswith(f"{only}-"):
+    for index, path in enumerate(paths):
+        if only and "." not in only and not path.name.startswith(f"{only}-"):
             continue
-        style = styles[index % len(styles)]
+        style = next((s for s in styles if s == chosen), styles[index % len(styles)])
         print(f"\n{'=' * 80}\n{path.name} · {style}\n{'=' * 80}")
         extracted = extract_file(path.name, path.read_bytes())
         material = Material([section.text for section in extracted.sections])
         try:
             outline = make_outline(model, material)
             titles = [topic.title for topic in outline.topics]
-            blocks = make_summary(model, material, titles, style)
+            topics = plan(outline)
+            blocks = make_summary(model, material, topics, style)
         except ModelError as exc:
             print(f"FAILED: {exc}")
             problems += 1
             continue
 
         written = [outline.main_idea.text, *titles]
-        print(f"Main idea: {outline.main_idea.text}\nTopics: {', '.join(titles)}\n")
+        print(f"Main idea: {outline.main_idea.text}\n")
+        for topic in topics:
+            print(f"- {topic.title}: {', '.join(point.title for point in topic.points)}")
+        print()
         for block in blocks:
             written += [block.heading or "", block.body]
             print(f"[{block.kind}] {block.heading or ''}\n{block.body}")
             for citation in block.citations:
                 print(f"    «{citation.quote}» (section {citation.section})")
         missing = set(range(1, len(titles) + 1)) - {block.topic for block in blocks}
+        for number, topic in enumerate(topics, start=1):
+            covered = {n for block in blocks if block.topic == number for n in block.points}
+            lost = [point.title for n, point in enumerate(topic.points) if n not in covered]
+            if number not in missing and lost:
+                print(f"\nPoints left out of {topic.title}: {lost}")
         print(f"\nTopics left out: {[titles[number - 1] for number in sorted(missing)]}")
 
         text = " ".join(written).casefold()

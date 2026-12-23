@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import auth, generations, health, materials
+from app import auth, generations, health, materials, usage
 from app.body_limit import BodyLimitMiddleware
 from app.clock import Clock, utc_now
 from app.db import create_db_engine
@@ -42,4 +42,5 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(materials.router)
     app.include_router(generations.router)
+    app.include_router(usage.router)
     return app

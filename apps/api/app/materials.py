@@ -6,7 +6,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.exceptions import RequestValidationError
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    StringConstraints,
+    ValidationError,
+)
 from sqlalchemy import select
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
@@ -63,12 +70,17 @@ class SectionResponse(BaseModel):
     text: str
 
 
+def _titles(points: list[dict[str, Any]]) -> list[str]:
+    return [point["title"] for point in points]
+
+
 class TopicResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     title: str
     section_ids: list[UUID]
+    points: Annotated[list[str], BeforeValidator(_titles)]
 
 
 class MaterialDetailResponse(MaterialResponse):

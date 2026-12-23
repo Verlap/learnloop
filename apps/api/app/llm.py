@@ -36,3 +36,15 @@ class DeadlineModel:
         if self._clock() > self._last_start:
             raise ModelError("There is no time left for another call")
         return self._model.generate(instructions=instructions, content=content, schema=schema)
+
+
+class CountingModel:
+    """Counts the calls, including the ones that fail: they use quota too."""
+
+    def __init__(self, model: LanguageModel) -> None:
+        self._model = model
+        self.calls = 0
+
+    def generate[T: BaseModel](self, *, instructions: str, content: str, schema: type[T]) -> T:
+        self.calls += 1
+        return self._model.generate(instructions=instructions, content=content, schema=schema)

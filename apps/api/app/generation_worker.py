@@ -11,10 +11,11 @@ from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.content import Citation, make_outline, make_summary
+from app.content import Citation, Point, make_outline, make_summary
 from app.content import Material as MaterialText
-from app.llm import DeadlineModel, LanguageModel, ModelError
-from app.models import Generation, Material, Section, Summary, Topic
+from app.content import Topic as TopicPlan
+from app.llm import CountingModel, DeadlineModel, LanguageModel, ModelError
+from app.models import Generation, GenerationRequest, Material, Section, Summary, Topic
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +44,28 @@ def fail_lost_on_startup(engine: Engine, now: datetime) -> None:
         logger.warning("Could not look for lost generations: the database does not respond")
 
 
-def run_generation(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
+def plan_of(material: Material) -> list[TopicPlan]:
+    """The stored topics as the model sees them, with the sections numbered from 1."""
+    numbers = {str(section.id): number for number, section in enumerate(material.sections, 1)}
+    return [
+        TopicPlan(
+            topic.title,
+            [numbers[str(section_id)] for section_id in topic.section_ids],
+            [
+                Point(point["title"], [numbers[section_id] for section_id in point["section_ids"]])
+                for point in topic.points
+            ],
+        )
+        for topic in material.topics
+    ]
+
+
+def run_generation(
+    engine: Engine, model: LanguageModel, generation_id: UUID, usage_id: UUID
+) -> None:
+    counting = CountingModel(model)
     try:
-        _run(engine, DeadlineModel(model, MAX_SECONDS, monotonic), generation_id)
+        _run(engine, DeadlineModel(counting, MAX_SECONDS, monotonic), generation_id)
     except Exception as exc:
         # Whatever happens, it must not stay pending. The log never includes the material.
         if isinstance(exc, ModelError):
@@ -54,6 +74,14 @@ def run_generation(engine: Engine, model: LanguageModel, generation_id: UUID) ->
             logger.exception("Generation %s failed", generation_id)
         with Session(engine) as db:
             _finish(db, generation_id, _FAILED)
+            db.commit()
+    finally:
+        with Session(engine) as db:
+            db.execute(
+                update(GenerationRequest)
+                .where(GenerationRequest.id == usage_id)
+                .values(calls=counting.calls)
+            )
             db.commit()
 
 
@@ -74,16 +102,14 @@ def _run(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
         generation = db.get_one(Generation, generation_id)
         material = db.get_one(Material, generation.material_id)
         sections = list(material.sections)
-        topics = list(material.topics)
         has_outline = material.main_idea is not None
+        topics, topic_ids = plan_of(material), [topic.id for topic in material.topics]
 
     text = MaterialText([section.text for section in sections])
     if not has_outline:
-        topics = _add_outline(engine, model, material.id, sections, text)
+        topics, topic_ids = _add_outline(engine, model, material.id, sections, text)
 
-    blocks = make_summary(
-        model, text, [topic.title for topic in topics], generation.options["style"]
-    )
+    blocks = make_summary(model, text, topics, generation.options["style"])
 
     with Session(engine) as db:
         if not _finish(db, generation_id, {"status": "ready"}):
@@ -91,10 +117,11 @@ def _run(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
         stored = [
             {
                 "kind": block.kind,
-                "topic_id": str(topics[block.topic - 1].id),
+                "topic_id": str(topic_ids[block.topic - 1]),
                 "heading": block.heading,
                 "body_md": block.body,
                 "citations": _stored(block.citations, sections),
+                "points": block.points,
             }
             for block in blocks
         ]
@@ -108,7 +135,7 @@ def _add_outline(
     material_id: UUID,
     sections: Sequence[Section],
     text: MaterialText,
-) -> list[Topic]:
+) -> tuple[list[TopicPlan], list[UUID]]:
     outline = make_outline(model, text)
 
     with Session(engine, expire_on_commit=False) as db:
@@ -127,13 +154,19 @@ def _add_outline(
                     position=position,
                     title=topic.title,
                     citations=_stored(topic.citations, sections),
+                    points=[
+                        {
+                            "title": point.title,
+                            "section_ids": [str(sections[n - 1].id) for n in point.sections],
+                        }
+                        for point in topic.points
+                    ],
                     sections=[own_sections[number - 1] for number in sorted(set(topic.sections))],
                 )
                 for position, topic in enumerate(outline.topics)
             ]
-        topics = list(material.topics)
         db.commit()
-        return topics
+        return plan_of(material), [topic.id for topic in material.topics]
 
 
 def _stored(citations: Sequence[Citation], sections: Sequence[Section]) -> list[dict[str, Any]]:
