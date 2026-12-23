@@ -215,6 +215,18 @@ def test_twice_under_80_percent_keeps_the_best_of_what_has_support(
     assert model.called("BriefSummary") == 2
 
 
+def test_a_second_attempt_with_less_does_not_replace_a_better_first_one(
+    client: TestClient, model: FakeModel
+) -> None:
+    first = {"ideas": [*ITEMS, item(3, INVENTED)]}  # 3 of 4
+    model.answer("BriefSummary", first, {"ideas": ITEMS[:1]})  # 1 of 1
+
+    done = result(client, request_summary(client, new_material(client)))
+
+    assert len(done["content"]["blocks"]) == 3
+    assert done["content"]["missing_topics"] == []
+
+
 def test_twice_without_enough_support_fails(client: TestClient, model: FakeModel) -> None:
     bad = {"ideas": [item(1, INVENTED)]}
     model.answer("BriefSummary", bad, bad)
