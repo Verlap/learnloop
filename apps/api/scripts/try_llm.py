@@ -15,7 +15,7 @@ from typing import get_args
 
 from pydantic import BaseModel
 
-from app.content import Material, Style, make_outline, make_summary, plan
+from app.content import Material, Style, make_outline, make_summary, plan, uncovered_sections
 from app.extraction import extract_file
 from app.gemini import GeminiModel
 from app.llm import LanguageModel, ModelError
@@ -85,7 +85,7 @@ def main() -> int:
         print(f"Main idea: {outline.main_idea.text}\n")
         for topic in topics:
             print(f"- {topic.title}: {', '.join(point.title for point in topic.points)}")
-        print()
+        print(f"\nSections in no topic: {uncovered_sections(material, topics)}\n")
         for block in blocks:
             written += [block.heading or "", block.body]
             print(f"[{block.kind}] {block.heading or ''}\n{block.body}")

@@ -43,6 +43,11 @@ check, not instructions. Give one verdict for each of them:
 true but are not in the material count as added, and so does a name or a technical term that the \
 material does not use. Rephrasing, summarizing or joining what the material says adds nothing.
 - `supported`: false when something was added, or when it does not agree with the material.
+
+Some statements are inside a <part> that starts with <about>: the term they define, the question \
+they answer or the topic they explain. Read them together with it. A statement can be a fragment \
+and does not have to name what it is about: that is neither something added nor a mistake. But \
+`supported` is false when it defines another term or does not answer that question.
 """
 
 EXAMPLE_INSTRUCTIONS = """

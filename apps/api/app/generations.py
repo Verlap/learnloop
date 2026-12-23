@@ -88,7 +88,7 @@ def create_generation(
 def _expected_calls(material: Material, style: Style) -> int:
     text = MaterialText([section.text for section in material.sections])
     topics = plan_of(material) if material.main_idea is not None else None
-    return estimate_calls(text, len(material.sections), topics, style)
+    return estimate_calls(text, topics, style)
 
 
 @router.get("/generations/{generation_id}", response_model=GenerationDetailResponse)
