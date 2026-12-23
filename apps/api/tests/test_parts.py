@@ -116,7 +116,7 @@ def test_a_long_generation_counts_all_its_calls(client: TestClient, long_model: 
 
     # The topics, a second look at them, the review of the main idea and 2 for each part.
     assert len(long_model.calls) == 9
-    assert client.get("/usage").json()["remaining"] == 21
+    assert client.get("/usage").json()["remaining"] == 51
 
 
 def test_a_long_generation_does_not_start_without_enough_calls(
@@ -124,7 +124,7 @@ def test_a_long_generation_does_not_start_without_enough_calls(
 ) -> None:
     short = new_material(client)
     long_model.respond.pop("Outline")
-    for _ in range(12):
+    for _ in range(27):
         assert request_summary(client, short, regenerate=True).status_code == 202
     assert client.get("/usage").json()["remaining"] == 4
 

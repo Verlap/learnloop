@@ -1,4 +1,4 @@
-"""The daily limits count calls to the model: 30 per person and 150 in all."""
+"""The daily limits count calls to the model: 60 per person and 300 in all."""
 
 from datetime import timedelta
 
@@ -24,27 +24,27 @@ def remaining(client: TestClient) -> int:
     assert response.status_code == 200
     body = response.json()
     assert set(body) == {"limit", "remaining"}
-    assert body["limit"] == 30
+    assert body["limit"] == 60
     left: int = body["remaining"]
     return left
 
 
 def use_up(client: TestClient, material_id: str) -> None:
     """4 calls for the first generation of a material and 2 for each of the others."""
-    for _ in range(14):
+    for _ in range(29):
         assert request_summary(client, material_id, regenerate=True).status_code == 202
     assert remaining(client) == 0
 
 
 def test_what_is_left_goes_down_with_each_call(client: TestClient, model: FakeModel) -> None:
-    assert remaining(client) == 30
+    assert remaining(client) == 60
     material_id = new_material(client)
 
     request_summary(client, material_id)
-    assert (len(model.calls), remaining(client)) == (4, 26)
+    assert (len(model.calls), remaining(client)) == (4, 56)
 
     request_summary(client, material_id, "simple")
-    assert (len(model.calls), remaining(client)) == (6, 24)
+    assert (len(model.calls), remaining(client)) == (6, 54)
 
 
 def test_retries_count_too(client: TestClient, model: FakeModel) -> None:
@@ -52,7 +52,7 @@ def test_retries_count_too(client: TestClient, model: FakeModel) -> None:
 
     request_summary(client, new_material(client))
 
-    assert (len(model.calls), remaining(client)) == (5, 25)
+    assert (len(model.calls), remaining(client)) == (5, 55)
 
 
 def test_a_failure_only_counts_the_calls_it_made(client: TestClient, model: FakeModel) -> None:
@@ -60,14 +60,14 @@ def test_a_failure_only_counts_the_calls_it_made(client: TestClient, model: Fake
 
     assert result(client, request_summary(client, new_material(client)))["status"] == "failed"
 
-    assert remaining(client) == 28
+    assert remaining(client) == 58
 
 
 def test_without_enough_calls_left_it_is_429(client: TestClient, clock: FakeClock) -> None:
     material_id = new_material(client)
     assert request_summary(client, material_id).status_code == 202
     clock.advance(timedelta(hours=5))
-    for _ in range(13):
+    for _ in range(28):
         assert request_summary(client, material_id, regenerate=True).status_code == 202
 
     response = request_summary(client, material_id, regenerate=True)
@@ -83,15 +83,15 @@ def test_retry_after_waits_for_enough_calls_and_not_just_for_one(
     client: TestClient, clock: FakeClock
 ) -> None:
     material_id = new_material(client)
-    for _ in range(14):
+    for _ in range(29):
         assert request_summary(client, material_id, regenerate=True).status_code == 202
-        clock.advance(timedelta(hours=1))
+        clock.advance(timedelta(minutes=30))
 
     # A new material needs 4 calls: the first generation gives them back, 24 hours after it.
     response = request_summary(client, new_material(client))
 
     assert response.status_code == 429
-    assert response.json()["retryAfter"] == 10 * 60 * 60
+    assert response.json()["retryAfter"] == 9.5 * 60 * 60
 
 
 def test_what_already_exists_is_given_even_at_the_limit(client: TestClient) -> None:
@@ -114,7 +114,7 @@ def test_the_limit_is_per_person(client: TestClient) -> None:
     client.cookies.clear()
     assert register(client, email="luis@example.com").status_code == 201
 
-    assert remaining(client) == 30
+    assert remaining(client) == 60
     assert request_summary(client, new_material(client)).status_code == 202
 
 
