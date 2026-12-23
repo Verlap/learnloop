@@ -19,3 +19,14 @@ def test_only_a_temporary_failure_waits_before_the_retry(
 
     assert slept == waits
     assert model.called("Outline") == 2
+
+
+def test_a_busy_service_gets_a_third_try(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr(content, "sleep", slept.append)
+    model = FakeModel()
+    model.answer("Outline", *[ModelError("Busy", temporary=True)] * 2)
+
+    make_outline(model, Material([CELL, NUCLEUS, ENERGY]))
+
+    assert slept == [10, 10]

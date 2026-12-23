@@ -96,7 +96,7 @@ describe("content created by AI", () => {
       { ...block, kind: "topic", body_md: "From the material.", citations },
       { ...block, kind: "ai_example", body_md: "A runner.", citations: [] },
     ];
-    mockApi({ status: 200, body: { ...generation, content: { blocks, missing_topics: [] } } });
+    mockApi({ status: 200, body: { ...generation, content: { blocks, missing_topics: [], missing_points: [] } } });
     renderApp(<SummaryPanel material={material} />);
 
     const group = await screen.findByRole("group", { name: t.aiLabel });

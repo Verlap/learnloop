@@ -205,53 +205,6 @@ def test_a_lost_generation_also_fails_without_another_restart(
     assert result(client, request_summary(client, material_id))["id"] != lost
 
 
-# Daily limit
-
-
-def use_up_the_limit(client: TestClient, material_id: str) -> None:
-    for _ in range(10):
-        assert request_summary(client, material_id, regenerate=True).status_code == 202
-
-
-def test_generation_number_11_of_the_day_is_429(client: TestClient, clock: FakeClock) -> None:
-    material_id = new_material(client)
-    assert request_summary(client, material_id).status_code == 202
-    clock.advance(timedelta(hours=5))
-    for _ in range(9):
-        assert request_summary(client, material_id, regenerate=True).status_code == 202
-
-    response = request_summary(client, material_id, regenerate=True)
-
-    assert response.status_code == 429
-    assert response.json()["code"] == "RATE_LIMITED"
-    assert response.json()["retryAfter"] == 19 * 60 * 60
-    clock.advance(timedelta(hours=19))
-    assert request_summary(client, material_id, regenerate=True).status_code == 202
-
-
-def test_what_already_exists_is_given_even_at_the_limit(client: TestClient) -> None:
-    material_id = new_material(client)
-    use_up_the_limit(client, material_id)
-
-    assert request_summary(client, material_id).status_code == 200
-
-
-def test_deleting_the_material_does_not_give_generations_back(client: TestClient) -> None:
-    material_id = new_material(client)
-    use_up_the_limit(client, material_id)
-    assert client.delete(f"/materials/{material_id}").status_code == 204
-
-    assert request_summary(client, new_material(client)).status_code == 429
-
-
-def test_the_limit_is_per_person(client: TestClient) -> None:
-    use_up_the_limit(client, new_material(client))
-    client.cookies.clear()
-    assert register(client, email="luis@example.com").status_code == 201
-
-    assert request_summary(client, new_material(client)).status_code == 202
-
-
 # Access
 
 

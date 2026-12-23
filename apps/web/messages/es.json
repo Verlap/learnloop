@@ -111,8 +111,8 @@
     "loading": "Cargando…",
     "failed": "No pudimos generar un resumen fiel al material.",
     "loadError": "No pudimos cargar el resumen.",
-    "limitHours": "Llegaste al límite de 10 generaciones en 24 horas. Podrás generar otra en {hours, plural, one {# hora} other {# horas}}.",
-    "limitMinutes": "Llegaste al límite de 10 generaciones en 24 horas. Podrás generar otra en {minutes, plural, one {# minuto} other {# minutos}}.",
+    "limitHours": "Llegaste a tu límite diario de uso de la IA. Podrás generar esto en {hours, plural, one {# hora} other {# horas}}.",
+    "limitMinutes": "Llegaste a tu límite diario de uso de la IA. Podrás generar esto en {minutes, plural, one {# minuto} other {# minutos}}.",
     "unexpected": "Algo salió mal. Inténtalo de nuevo.",
     "missingTopics": "Este resumen no incluye estos temas del material: {topics}.",
     "source": "Fuente",
@@ -126,6 +126,9 @@
     },
     "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente.",
     "aiLabel": "Ejemplo creado por IA",
-    "aiNotice": "Contenido generado: este ejemplo no está en tu material y puede tener errores."
+    "aiNotice": "Contenido generado: este ejemplo no está en tu material y puede tener errores.",
+    "limitDemo": "La demo llegó a su límite de uso de la IA por hoy. Vuelve mañana.",
+    "missingPoints": "Tampoco incluye estos puntos:",
+    "usage": "Uso de IA: te quedan {remaining} de {limit} llamadas en 24 horas"
   }
 }

@@ -9,6 +9,7 @@ import { apiCall, messages, mockApi, renderApp } from "@/test-utils";
 
 import { MaterialOverview } from "./material-overview";
 import { SummaryPanel } from "./summary-panel";
+import { UsageNote } from "./usage-note";
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -33,7 +34,7 @@ const material: MaterialWithSections = {
     text: "Cells are the basis of life.",
     citations: [{ section_id: "s1", quote: "The cell is the unit of life." }],
   },
-  topics: [{ id: "t1", title: "The cell", section_ids: ["s1"] }],
+  topics: [{ id: "t1", title: "The cell", section_ids: ["s1"], points: ["Membrane", "Division"] }],
   uncovered_section_ids: [],
   generations: [],
 };
@@ -55,7 +56,7 @@ const block = {
 const ready = (content: object = {}) => ({
   ...generation,
   status: "ready",
-  content: { blocks: [block], missing_topics: [], ...content },
+  content: { blocks: [block], missing_topics: [], missing_points: [], ...content },
 });
 const failed = { ...generation, status: "failed", error_code: "GENERATION_FAILED", content: null };
 const withGeneration: MaterialWithSections = { ...material, generations: [{ ...generation, status: "ready" }] };
@@ -74,6 +75,14 @@ describe("material overview", () => {
     );
     expect(screen.queryByText(t.uncovered)).not.toBeInTheDocument();
     expect((await axe.run(container)).violations).toEqual([]);
+  });
+
+  it("lists the key points of each topic", () => {
+    renderApp(<MaterialOverview material={material} />);
+
+    const topic = screen.getByText("The cell").closest("li") as HTMLElement;
+    expect(within(topic).getByText("Membrane")).toBeInTheDocument();
+    expect(within(topic).getByText("Division")).toBeInTheDocument();
   });
 
   it("points out the sections that are in no topic", () => {
@@ -147,6 +156,25 @@ describe("summary panel", () => {
     );
   });
 
+  it("names the points it leaves out, by topic", async () => {
+    const missing_points = [{ topic: "The cell", points: ["Membrane", "Division"] }];
+    mockApi({ status: 200, body: ready({ missing_points }) });
+    renderApp(<SummaryPanel material={withGeneration} />);
+
+    const notice = (await screen.findByText(t.missingPoints)).parentElement as HTMLElement;
+    expect(within(notice).getByRole("listitem")).toHaveTextContent("The cell: Membrane y Division");
+  });
+
+  it("says when it is the whole demo that reached its limit", async () => {
+    const body = { code: "DEMO_LIMIT_REACHED", message: "Wait.", retryAfter: 7200 };
+    mockApi({ status: 429, body });
+    renderApp(<SummaryPanel material={material} />);
+
+    await generate();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(t.limitDemo);
+  });
+
   it("never renders HTML, images or links written by the model", async () => {
     const body_md =
       'Safe <b id="raw">bold</b> ![pixel](https://evil.example/p.png) [click](https://evil.example)';
@@ -200,5 +228,37 @@ describe("summary panel", () => {
     await generate();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
+  });
+});
+
+describe("usage note", () => {
+  it("says how many calls are left", async () => {
+    const api = mockApi({ status: 200, body: { limit: 30, remaining: 26 } });
+    renderApp(<UsageNote />);
+
+    expect(await screen.findByText(/te quedan 26 de 30/)).toBeVisible();
+    expect(apiCall(api).url).toBe("/backend/usage");
+  });
+
+  it("is updated after asking for a generation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const asked = vi.mocked(fetch).mock.calls.some(([, other]) => other?.method === "POST");
+        if (url.endsWith("/usage")) return Response.json({ limit: 30, remaining: asked ? 26 : 30 });
+        return Response.json(init?.method === "POST" ? generation : ready());
+      }),
+    );
+    renderApp(
+      <>
+        <UsageNote />
+        <SummaryPanel material={material} />
+      </>,
+    );
+    await screen.findByText(/te quedan 30 de 30/);
+
+    await generate();
+
+    expect(await screen.findByText(/te quedan 26 de 30/)).toBeVisible();
   });
 });

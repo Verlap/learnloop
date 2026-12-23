@@ -1,6 +1,7 @@
 """Stands in for Gemini with stored responses about TEXT."""
 
 import re
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
@@ -84,6 +85,8 @@ class FakeModel:
     def __init__(self) -> None:
         self.calls: list[Call] = []
         self._next: dict[str, list[dict[str, Any] | Exception]] = {}
+        # Answers worked out from the content of each call, by schema.
+        self.respond: dict[str, Callable[[str], dict[str, Any]]] = {}
         # Statements that every review rejects.
         self.unsupported: list[str] = []
 
@@ -99,6 +102,8 @@ class FakeModel:
         queue = self._next.get(schema.__name__)
         if queue:
             response = queue.pop(0)
+        elif schema.__name__ in self.respond:
+            response = self.respond[schema.__name__](content)
         elif schema.__name__ == "Review":
             response = review(content, *self.unsupported)
         else:
