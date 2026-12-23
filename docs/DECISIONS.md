@@ -86,7 +86,7 @@ Decisions that the plan left open.
 
 ## Limits of AI use
 
-- In 24 hours, 30 calls to Gemini for each person (`AI_CALLS_PER_USER`) and 150 for the whole app (`AI_CALLS_TOTAL`), because the quota belongs to the project and new accounts would avoid a limit that was only per person. They replace the limit of 10 generations of the plan: a long material uses many more calls than a short one.
+- In 24 hours, 60 calls to Gemini for each person (`AI_CALLS_PER_USER`) and 300 for the whole app (`AI_CALLS_TOTAL`), because the quota belongs to the project and new accounts would avoid a limit that was only per person. They replace the limit of 10 generations of the plan: a long material uses many more calls than a short one.
 - A generation reserves the calls it is expected to need and does not start if they do not fit. When it ends, the reservation is replaced by the calls it really made, with the retries and the failed ones. Retries can therefore go a little over the limit. Requests take turns to reserve, so simultaneous ones cannot pass it.
 - A generation that needs more calls than the whole limit is accepted when nothing else was used in the window. Otherwise it could never be made.
 - Deleting a material does not give its calls back.

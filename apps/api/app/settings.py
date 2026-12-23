@@ -12,5 +12,5 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(min_length=1)
     gemini_model: str = Field(default="gemini-3.5-flash-lite", min_length=1)
     # Calls to Gemini in 24 hours, for each person and for everybody together.
-    ai_calls_per_user: int = Field(default=30, ge=1)
-    ai_calls_total: int = Field(default=150, ge=1)
+    ai_calls_per_user: int = Field(default=60, ge=1)
+    ai_calls_total: int = Field(default=300, ge=1)
