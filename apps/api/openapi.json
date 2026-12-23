@@ -526,7 +526,7 @@
             }
           },
           "429": {
-            "description": "The daily limit was reached",
+            "description": "RATE_LIMITED or DEMO_LIMIT_REACHED",
             "content": {
               "application/json": {
                 "schema": {
@@ -584,6 +584,37 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or it has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Get Usage",
+        "operationId": "get_usage_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
                 }
               }
             }
@@ -954,6 +985,27 @@
         ],
         "title": "MaterialResponse"
       },
+      "MissingPoints": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "points"
+        ],
+        "title": "MissingPoints"
+      },
       "RegisterRequest": {
         "properties": {
           "name": {
@@ -1104,12 +1156,20 @@
             },
             "type": "array",
             "title": "Missing Topics"
+          },
+          "missing_points": {
+            "items": {
+              "$ref": "#/components/schemas/MissingPoints"
+            },
+            "type": "array",
+            "title": "Missing Points"
           }
         },
         "type": "object",
         "required": [
           "blocks",
-          "missing_topics"
+          "missing_topics",
+          "missing_points"
         ],
         "title": "SummaryContent"
       },
@@ -1171,15 +1231,41 @@
             },
             "type": "array",
             "title": "Section Ids"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Points"
           }
         },
         "type": "object",
         "required": [
           "id",
           "title",
-          "section_ids"
+          "section_ids",
+          "points"
         ],
         "title": "TopicResponse"
+      },
+      "UsageResponse": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "remaining"
+        ],
+        "title": "UsageResponse"
       },
       "UserResponse": {
         "properties": {

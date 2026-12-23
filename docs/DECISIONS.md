@@ -31,7 +31,7 @@ Decisions that the plan left open.
 
 - Every timestamp is stored as `timestamptz` in UTC and sent as ISO 8601. Nothing is rounded to midnight.
 - A flashcard is due when `due_at <= now`, where `due_at` is the review time plus the box interval (1, 3, 7, 14 or 30 days).
-- The generation limit is 10 generations in a rolling 24-hour window. `retryAfter` says when the oldest generation in the window leaves it.
+- The limits of AI use count calls to Gemini in a rolling 24-hour window (see Limits of AI use). `retryAfter` says when enough earlier calls will have left the window for this generation to fit.
 - Tests use an injectable clock.
 
 ## Accounts
@@ -61,22 +61,33 @@ Decisions that the plan left open.
 ## Generation
 
 - **Understand first.** The first generation of a material finds its main idea and its topics, each tied to its sections. They are stored, and every summary, quiz and set of flashcards starts from them.
-- **Say what is left out.** The code, not the model, compares: sections in no topic are pointed out in the material, and topics that a summary does not cover are named in it. It cannot notice a topic that the model missed inside a section it did assign.
+- **Key points.** The call that finds the topics also lists the key points of each one (up to 12), with the sections that explain them. The material shows them, and the model gets them as the list of what to cover. Materials whose topics were stored before this have no points: they have to be uploaded again.
+- **Say what is left out.** The code, not the model, compares: sections in no topic are pointed out in the material, and topics that a summary does not cover are named in it. The detailed summary and the study guide also name the key points they leave out; the brief and the simple ones only answer for whole topics. A part says which points it explains, and a point only counts when it is of its own topic and the part quotes one of its sections. This does not prove that the explanation is complete, and it cannot notice what the model missed when it listed the points.
+- **By parts.** With a long text in a single call the model only touches the surface. The topics are grouped in order into parts of about 12,000 characters, and each part is written and reviewed with only the sections of its topics. The result is accepted when at least 80 % of the parts succeed, and the topics of the lost ones are named as missing. The brief summary is always a single part, because it is about the whole.
 - **Quotes everywhere, also in summaries.** The main idea, each topic and each part of a summary quote the material. A part is discarded when any of its quotes is not in the section it names, or has under 12 characters (unless the whole section is shorter). Under 80 % of supported parts, the step is repeated once and then fails.
 - A summary is stored as a list of parts (`kind`, `heading`, `body_md`, `citations`), not as a single Markdown text as the plan said, so that each part links to its source.
 - **A second review.** A quote does not prove that the text next to it adds nothing, so another call checks each sentence against the material and the code removes the ones without support. Under 80 % of the parts left, the summary is written again once, knowing what was rejected. A main idea without support is replaced by its quote. Without a review nothing is shown. The titles of topics, terms and questions are not reviewed.
 - **Examples.** The simple summary uses an example of the material, with its quote. If there is none, the model can make one up: it is stored as `ai_example`, without quotes, and has its own review (it illustrates an idea, does not contradict the material and adds no concepts). If it does not pass, it is left out. It never covers a topic and is never used for quizzes or flashcards.
 - **Content that is not in the material** goes in a box (`AiContent`) with a visible label. With the mouse or the keyboard focus it shows a longer notice, and screen readers announce the label and the notice before the content.
 - **Prompt injection.** It cannot be ruled out, only made hard and harmless: the material goes apart from the instructions, between delimiters with a random part; the model has no tools, no web and only sees that material; answers follow a schema; the web renders basic Markdown without HTML, images or links. A quote proves that the text exists, not that the explanation is right.
-- The first generation of a material makes 4 calls to Gemini and the next ones 2, and more with retries. No call starts if it could end after 280 seconds, so that the work ends before it is taken for lost. The limit of 10 counts generations, not calls, includes the failed ones, and deleting a material does not give them back.
+- Each part takes 2 calls to Gemini (write and review), and the first generation of a material 2 more (topics and review of the main idea): 4 in all for a short material, and more with retries. No call starts if it could end after 280 seconds, so that the work ends before it is taken for lost.
 - Gemini thinks at its lowest level, since the task is to extract and rephrase and has 60 seconds. This does not avoid the timeouts of a busy model: on 22 December 2026, `gemini-3.8-flash` did not even answer a greeting in that time, while `gemini-3.5-flash-lite` took between 1 and 6 seconds.
-- When Gemini is busy, out of quota or does not answer in time, the retry waits 10 seconds.
+- When Gemini is busy, out of quota or does not answer in time, the retry waits 10 seconds and there is a third attempt. A bad answer only has two.
 - Asking for what already exists answers `200` instead of `202`. A failed generation is made again.
 - Generations pending for over 5 minutes fail when the API starts and also when they are read, since one that was recent at the start would otherwise stay pending forever.
 - `make test-llm` tries the prompts with the real Gemini, including materials with instructions inside.
 
 - For quizzes the user chooses the question types (multiple choice, true or false, open). All three are selected by default, and the requested count is split among the selected types.
 - Regenerating creates a new generation and keeps the previous one, with its attempts and flashcard progress.
+
+## Limits of AI use
+
+- In 24 hours, 30 calls to Gemini for each person (`AI_CALLS_PER_USER`) and 150 for the whole app (`AI_CALLS_TOTAL`), because the quota belongs to the project and new accounts would avoid a limit that was only per person. They replace the limit of 10 generations of the plan: a long material uses many more calls than a short one.
+- A generation reserves the calls it is expected to need and does not start if they do not fit. When it ends, the reservation is replaced by the calls it really made, with the retries and the failed ones. Retries can therefore go a little over the limit. Requests take turns to reserve, so simultaneous ones cannot pass it.
+- A generation that needs more calls than the whole limit is accepted when nothing else was used in the window. Otherwise it could never be made.
+- Deleting a material does not give its calls back.
+- Going over answers `429` with `RATE_LIMITED` for the limit of the person and `DEMO_LIMIT_REACHED`, which is not in the plan's error table, for the one of the app, each with its own message.
+- `GET /usage` answers `{ limit, remaining }` for the person, and every private page shows it. The state of the limit of the app is not shown until it is reached.
 
 ## Quizzes (Phase 4)
 

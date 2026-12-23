@@ -30,6 +30,13 @@ export function MaterialOverview({ material }: { material: MaterialWithSections 
                 <SectionLink key={id} id={id} sections={sections} />
               ))}
             </span>
+            {topic.points.length > 0 && (
+              <ul className="list-disc pl-5 text-sm">
+                {topic.points.map((point, index) => (
+                  <li key={index}>{point}</li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ol>

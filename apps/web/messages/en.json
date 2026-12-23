@@ -128,7 +128,7 @@
     "aiLabel": "Example created by AI",
     "aiNotice": "Generated content: this example is not in your material and may have mistakes.",
     "limitDemo": "The demo reached its limit of AI use for today. Come back tomorrow.",
-    "missingPoints": "It also leaves out these points:",
+    "missingPoints": "This summary leaves out these key points of the material:",
     "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours"
   }
 }

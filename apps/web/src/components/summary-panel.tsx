@@ -113,10 +113,12 @@ export function SummaryPanel({ material }: { material: MaterialWithSections }) {
 
 function RequestError({ error }: { error: Error }) {
   const t = useTranslations("Study");
+  const code = error instanceof ApiError ? error.code : undefined;
   const seconds =
-    error instanceof ApiError && error.code === "RATE_LIMITED" ? error.retryAfter : undefined;
+    error instanceof ApiError && code === "RATE_LIMITED" ? error.retryAfter : undefined;
 
   function message() {
+    if (code === "DEMO_LIMIT_REACHED") return t("limitDemo");
     if (seconds === undefined) return t("unexpected");
     const minutes = Math.ceil(seconds / 60);
     return minutes < 60
@@ -143,6 +145,18 @@ function SummaryContent({ content, sections }: ContentProps) {
         <p className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
           {t("missingTopics", { topics: format.list(content.missing_topics) })}
         </p>
+      )}
+      {content.missing_points.length > 0 && (
+        <div className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
+          <p>{t("missingPoints")}</p>
+          <ul className="list-disc pl-5">
+            {content.missing_points.map(({ topic, points }, index) => (
+              <li key={index}>
+                <span className="font-medium">{topic}</span>: {format.list(points)}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {kinds.map((kind) => (
         <div key={kind} className="flex flex-col gap-3">
