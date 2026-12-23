@@ -74,7 +74,7 @@ def test_a_part_lost_to_a_busy_service_is_made_at_the_end_and_goes_in_its_place(
 ) -> None:
     by_parts.answer("DetailedSummary", *BUSY)
 
-    blocks = make_summary(by_parts, LONG, TOPICS, "detailed")
+    blocks = make_summary(by_parts, LONG, TOPICS, "detailed").blocks
 
     assert [block.topic for block in blocks] == [1, 2, 3]
     assert by_parts.called("DetailedSummary") == 3 + 2 + 1

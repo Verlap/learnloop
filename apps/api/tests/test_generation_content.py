@@ -200,6 +200,21 @@ def test_under_80_percent_with_support_is_asked_again(client: TestClient, model:
     assert model.called("BriefSummary") == 2
 
 
+def test_twice_under_80_percent_keeps_the_best_of_what_has_support(
+    client: TestClient, model: FakeModel
+) -> None:
+    first = {"ideas": [*ITEMS[:2], item(3, INVENTED)]}  # 2 of 3
+    second = {"ideas": [ITEMS[0], item(2, INVENTED), item(3, INVENTED)]}  # 1 of 3
+    model.answer("BriefSummary", first, second)
+
+    done = result(client, request_summary(client, new_material(client)))
+
+    assert done["status"] == "ready"
+    assert [block["body_md"] for block in done["content"]["blocks"]] == ["About 1", "About 2"]
+    assert done["content"]["missing_topics"] == ["Energy"]
+    assert model.called("BriefSummary") == 2
+
+
 def test_twice_without_enough_support_fails(client: TestClient, model: FakeModel) -> None:
     bad = {"ideas": [item(1, INVENTED)]}
     model.answer("BriefSummary", bad, bad)

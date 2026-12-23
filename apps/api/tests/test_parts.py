@@ -5,7 +5,9 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
+from app.content import DetailedSummary, StudyGuide
 from app.llm import ModelError
 from tests.accounts import register
 from tests.fake_model import CITE_CELL, CITE_NUCLEUS, ITEMS, OUTLINE, FakeModel, item
@@ -355,3 +357,98 @@ def test_the_model_is_given_the_points_to_cover(client: TestClient, model: FakeM
     [call] = [call for call in model.calls if call.schema == "StudyGuide"]
     assert "1.1 Membrane" in call.content
     assert "1.2 Division" in call.content
+
+
+# Notes: each part first writes down what its sections explain
+
+
+def note(topic: int, title: str, section: int | None = None) -> dict[str, Any]:
+    return {"topic": topic, "title": title, "sections": [section or topic]}
+
+
+def detailed_with_notes(
+    client: TestClient, model: FakeModel, notes: list[dict[str, Any]], *explains: list[int]
+) -> dict[str, Any]:
+    topics = [part | {"explains": own} for part, own in zip(ITEMS, explains, strict=False)]
+    model.answer("DetailedSummary", {"notes": notes, "topics": topics})
+    done = result(client, request_summary(client, new_material(client), "detailed"))
+    content: dict[str, Any] = done["content"]
+    return content
+
+
+def test_the_notes_that_are_not_explained_are_named_after_the_points(
+    client: TestClient, model: FakeModel
+) -> None:
+    model.answer("Outline", with_points(["Membrane"], [], []))
+    notes = [note(1, "Size"), note(1, "Shape"), note(1, "MEMBRANE"), note(2, "Genes")]
+
+    content = detailed_with_notes(client, model, notes, [1], [4], [])
+
+    # What is both a point and a note is named once.
+    assert content["missing_points"] == [{"topic": "The cell", "points": ["Membrane", "Shape"]}]
+
+
+@pytest.mark.parametrize(
+    "explains",
+    [
+        pytest.param([], id="nothing"),
+        pytest.param([0, 9], id="notes that do not exist"),
+        pytest.param([2], id="a note of a section that it does not quote"),
+        pytest.param([3], id="a note of another topic"),
+    ],
+)
+def test_a_part_cannot_claim_notes_that_it_does_not_explain(
+    client: TestClient, model: FakeModel, explains: list[int]
+) -> None:
+    notes = [note(1, "Size"), note(1, "Genes", 2), note(2, "Shape")]
+
+    content = detailed_with_notes(client, model, notes, explains, [3], [])
+
+    assert content["missing_points"] == [{"topic": "The cell", "points": ["Size", "Genes"]}]
+
+
+@pytest.mark.parametrize(
+    "bad", [note(9, "No topic", 1), note(1, "No section", 9), note(1, "  ")], ids=str
+)
+def test_notes_without_a_place_in_the_material_are_ignored(
+    client: TestClient, model: FakeModel, bad: dict[str, Any]
+) -> None:
+    content = detailed_with_notes(client, model, [bad, note(1, "Size")], [2], [], [])
+
+    assert content["missing_points"] == []
+
+
+def test_a_note_whose_explanation_is_removed_by_the_review_is_named(
+    client: TestClient, model: FakeModel
+) -> None:
+    parts = [
+        *(part | {"explains": []} for part in ITEMS),
+        item(1, CITE_CELL, text="More."),
+        item(1, CITE_CELL, text="Invented.") | {"explains": [1]},
+    ]
+    model.unsupported = ["Invented."]
+    model.answer("DetailedSummary", {"notes": [note(1, "Size")], "topics": parts})
+
+    done = result(client, request_summary(client, new_material(client), "detailed"))
+
+    assert done["content"]["missing_points"] == [{"topic": "The cell", "points": ["Size"]}]
+
+
+@pytest.mark.parametrize(
+    ("style", "asked"),
+    [("detailed", True), ("study_guide", True), ("brief", False), ("simple", False)],
+)
+def test_only_the_complete_styles_take_notes(
+    client: TestClient, model: FakeModel, style: str, asked: bool
+) -> None:
+    request_summary(client, new_material(client), style)
+
+    assert ("`notes`" in model.calls[-2].instructions) is asked
+
+
+@pytest.mark.parametrize("schema", [DetailedSummary, StudyGuide])
+def test_the_model_has_to_write_the_notes_and_before_the_rest(schema: type[BaseModel]) -> None:
+    written = schema.model_json_schema()
+
+    assert next(iter(written["properties"])) == "notes"
+    assert "notes" in written["required"]
