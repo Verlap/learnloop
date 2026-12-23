@@ -61,14 +61,14 @@ def test_asks_with_instructions_apart_a_schema_and_no_tools() -> None:
     assert request.extensions["timeout"]["read"] == 60
 
 
-def test_asks_for_little_thinking_to_answer_in_time() -> None:
+def test_asks_for_medium_thinking() -> None:
     server = Server(reply('{"text": "Hello"}'))
 
     ask(server)
 
     thinking = json.loads(server.requests[0].content)["generationConfig"]["thinkingConfig"]
     # Google's APIs take both spellings, and which one is sent depends on the SDK.
-    assert (thinking.get("thinkingLevel") or thinking.get("thinking_level")) == "LOW"
+    assert (thinking.get("thinkingLevel") or thinking.get("thinking_level")) == "MEDIUM"
 
 
 @pytest.mark.parametrize(
