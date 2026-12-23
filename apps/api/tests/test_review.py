@@ -131,3 +131,30 @@ def test_the_review_sees_the_material_and_the_statements_apart_from_its_instruct
     for text in ["About 1", "About 2", "About 3"]:
         assert re.search(rf'<statement number="\d+">{text}</statement>', last.content)
         assert text not in last.instructions
+
+
+def test_the_review_reads_each_text_next_to_its_term_or_question(
+    client: TestClient, model: FakeModel
+) -> None:
+    request_summary(client, new_material(client), "study_guide")
+
+    call = [call for call in model.calls if call.schema == "Review"][-1]
+    parts = re.findall(
+        r'<part>\n<about>(.*?)</about>\n<statement number="\d+">(.*?)</statement>\n</part>',
+        call.content,
+    )
+    assert parts == [
+        ("Cell", "Unit of life"),
+        ("Nucleus", "Stores genes"),
+        ("What do they release?", "Energy"),
+    ]
+    assert "<about>" in call.instructions
+
+
+def test_the_review_of_a_text_without_heading_has_nothing_to_read_it_with(
+    client: TestClient, model: FakeModel
+) -> None:
+    request_summary(client, new_material(client))
+
+    for call in model.calls:
+        assert "<about>" not in call.content

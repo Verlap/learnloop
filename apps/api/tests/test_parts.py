@@ -112,8 +112,9 @@ def test_the_brief_summary_is_always_a_single_part(
 def test_a_long_generation_counts_all_its_calls(client: TestClient, long_model: FakeModel) -> None:
     request_summary(client, new_material(client, LONG), "study_guide")
 
-    assert len(long_model.calls) == 8
-    assert client.get("/usage").json()["remaining"] == 22
+    # The topics, a second look at them, the review of the main idea and 2 for each part.
+    assert len(long_model.calls) == 9
+    assert client.get("/usage").json()["remaining"] == 21
 
 
 def test_a_long_generation_does_not_start_without_enough_calls(
@@ -158,6 +159,116 @@ def test_one_part_of_many_can_be_lost_and_its_topics_are_named(
 
     assert done["status"] == "ready"
     assert done["content"]["missing_topics"] == ["Subject 1"]
+
+
+# A second look at the topics of a long material
+
+
+def without_the_last_topic(content: str) -> dict[str, Any]:
+    outline = long_outline(content)
+    return outline | {"topics": outline["topics"][:5]}
+
+
+def gap(number: int, *, quoted: int | None = None, section: int | None = None) -> dict[str, Any]:
+    return {
+        "title": f"Subject {number}",
+        "sections": [section or number],
+        "citations": [cite(quoted or number)],
+        "points": [{"title": f"Point {number}", "sections": [section or number]}],
+    }
+
+
+def topics_of(client: TestClient, material_id: str) -> list[tuple[str, list[str]]]:
+    topics = material(client, material_id)["topics"]
+    return [(topic["title"], topic["points"]) for topic in topics]
+
+
+def test_the_second_look_gets_what_was_found_and_the_sections_without_a_topic(
+    client: TestClient, long_model: FakeModel
+) -> None:
+    long_model.respond["Outline"] = without_the_last_topic
+
+    request_summary(client, new_material(client, LONG))
+
+    [call] = [call for call in long_model.calls if call.schema == "OutlineGaps"]
+    assert asked_topics(call.content) == [1, 2, 3, 4, 5]
+    assert "5.1 Point 5" in call.content
+    assert re.findall(r'<section number="(\d+)">', call.content) == ["1", "2", "3", "4", "5", "6"]
+    assert "Sections in no topic yet: 6." in call.instructions
+
+
+def test_the_second_look_adds_topics_in_their_place_and_points(
+    client: TestClient, long_model: FakeModel
+) -> None:
+    def outline(content: str) -> dict[str, Any]:
+        found = long_outline(content)
+        return found | {"topics": [t for t in found["topics"] if t["title"] != "Subject 3"]}
+
+    long_model.respond["Outline"] = outline
+    point = {"topic": 1, "title": "Another point", "sections": [2]}
+    long_model.answer("OutlineGaps", {"topics": [gap(3)], "points": [point]})
+    material_id = new_material(client, LONG)
+
+    request_summary(client, material_id)
+
+    topics = topics_of(client, material_id)
+    assert [title for title, _ in topics] == [f"Subject {number}" for number in range(1, 7)]
+    assert topics[0] == ("Subject 1", ["Point 1", "Another point"])
+    assert topics[2] == ("Subject 3", ["Point 3"])
+    stored = material(client, material_id)
+    # What explains a point also deals with its topic.
+    assert stored["topics"][0]["section_ids"] == [s["id"] for s in stored["sections"][:2]]
+
+
+@pytest.mark.parametrize(
+    "gaps",
+    [
+        pytest.param({"topics": [gap(6, quoted=9)], "points": []}, id="topic without a quote"),
+        pytest.param({"topics": [gap(6, section=9)], "points": []}, id="topic without a section"),
+        pytest.param({"topics": [gap(5)], "points": []}, id="topic that was there"),
+        pytest.param(
+            {"topics": [], "points": [{"topic": 9, "title": "New", "sections": [1]}]},
+            id="point of no topic",
+        ),
+        pytest.param(
+            {"topics": [], "points": [{"topic": 1, "title": "New", "sections": [9]}]},
+            id="point without a section",
+        ),
+        pytest.param(
+            {"topics": [], "points": [{"topic": 1, "title": "POINT 1", "sections": [1]}]},
+            id="point that was there",
+        ),
+    ],
+)
+def test_the_second_look_only_adds_what_is_new_and_real(
+    client: TestClient, long_model: FakeModel, gaps: dict[str, Any]
+) -> None:
+    long_model.respond["Outline"] = without_the_last_topic
+    long_model.answer("OutlineGaps", gaps)
+    material_id = new_material(client, LONG)
+
+    request_summary(client, material_id)
+
+    expected = [(f"Subject {number}", [f"Point {number}"]) for number in range(1, 6)]
+    assert topics_of(client, material_id) == expected
+
+
+def test_without_a_second_look_the_first_one_is_used(
+    client: TestClient, long_model: FakeModel
+) -> None:
+    long_model.answer("OutlineGaps", ModelError("a"), ModelError("b"))
+    material_id = new_material(client, LONG)
+
+    done = result(client, request_summary(client, material_id, "study_guide"))
+
+    assert done["status"] == "ready"
+    assert len(topics_of(client, material_id)) == 6
+
+
+def test_a_short_material_does_not_need_a_second_look(client: TestClient, model: FakeModel) -> None:
+    request_summary(client, new_material(client))
+
+    assert model.called("OutlineGaps") == 0
 
 
 # Key points

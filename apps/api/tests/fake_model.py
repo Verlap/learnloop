@@ -38,6 +38,7 @@ ITEMS = [item(1, CITE_CELL), item(2, CITE_NUCLEUS), item(3, CITE_ENERGY)]
 
 RESPONSES: dict[str, dict[str, Any]] = {
     "Outline": OUTLINE,
+    "OutlineGaps": {"topics": [], "points": []},
     "BriefSummary": {"ideas": ITEMS},
     "DetailedSummary": {"topics": ITEMS},
     "SimpleSummary": {"topics": ITEMS, "example": item(3, CITE_ENERGY, text="Like muscles.")},
