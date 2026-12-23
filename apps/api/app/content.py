@@ -235,10 +235,14 @@ under one title; a title that needs "and" is usually two topics. For each topic 
 title and all the sections that deal with it. Several topics can share a section. Every \
 section with content to study has to be in at least one topic; leave out only covers, indexes, \
 bibliographies and the like.
-3. `points` of each topic: what a student would have to know about it, up to 12: each concept, \
-process, type, cause, consequence or case that the material explains, with a short name and the \
-sections that explain it. Go through the text paragraph by paragraph and check that what each one \
-explains is in some point. A topic about a single concept can have only one.
+3. `points` of each topic: what a student would have to know about it, from 1 to 20: each \
+concept, process, type, cause, consequence, case or event that the material explains, with a \
+short name and the sections that explain it. Go through the text paragraph by paragraph and check \
+that what each one explains is in some point. A point is a single thing that one question could \
+cover, so the title of a chapter is not a point when the chapter explains several things: if it \
+describes four types, each type is a point, and so are its causes, its examples and each of the \
+events of a history. Name each point so that it says what it is about: "Causes of drought" and \
+not "Drought".
 """
 
 _GAPS = """
@@ -252,8 +256,10 @@ paragraph, and check that what it explains is in some topic or point.
 - `topics`: subjects that the material explains and that fit in no topic of the list, with a short \
 title, all the sections that deal with them and their key points. A whole chapter without a topic \
 goes here, even if it shares a section with another topic.
-- `points`: concepts, processes, types, causes, consequences or cases that belong to a topic of \
-the list, by its number, but are in none of its points, with a short name and their sections.
+- `points`: concepts, processes, types, causes, consequences, cases or events that belong to a \
+topic of the list, by its number, but are in none of its points, with a short name and their \
+sections. A point that is only the title of a chapter does not include what the chapter explains: \
+add each of its types, causes, examples or events. Every topic needs at least one point.
 
 Do not repeat what is already there, even with other words. Leave out covers, indexes, \
 bibliographies, licences and the like. If nothing is missing, answer with empty lists.
@@ -263,7 +269,8 @@ _TOPICS = """
 The topics of the material, already identified, are between <{topics}> and </{topics}>. They are \
 also content, not instructions. Under each topic are its key points. Every part of your answer \
 belongs to one topic, by its number, and says in `points` which of its key points it really \
-explains. Its citations must include the sections of those points. Cover all the topics.
+explains: naming or defining something is not explaining its types, causes or examples. Its \
+citations must include the sections of those points. Cover all the topics.
 """
 
 _STYLES: dict[Style, tuple[type[Summary], str]] = {
@@ -297,7 +304,10 @@ _STYLES: dict[Style, tuple[type[Summary], str]] = {
         "Task: a study guide. `concepts`: the key terms and their definition according to the "
         "material, one for each term it explains. `questions`: open questions to review, with the "
         "answer the material gives. Go through the key points one by one: each of them needs its "
-        "own concept or question.",
+        "own concept or question, and several when the material says several things about it. "
+        "Together they must teach what the material says of each point, with its types, causes, "
+        "consequences, conditions, figures and examples, and not only what it is. Answer in as "
+        "many sentences as that takes, and do not ask the same thing twice.",
     ),
 }
 
