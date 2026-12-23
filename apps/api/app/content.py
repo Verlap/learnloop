@@ -713,7 +713,7 @@ def _draft_part(
             ],
         )
 
-    def attempt() -> tuple[list[Block], list[Note | None]]:
+    def attempt() -> None:
         nonlocal best
         material_tag, topics_tag = _new_tag("material"), _new_tag("topics")
         numbered = _numbered(topics, numbers)
@@ -744,16 +744,16 @@ def _draft_part(
         if len(supported) > sum(block.kind != "ai_example" for block in best[0]):
             best = supported + made_up, notes
         _require_enough(len(supported), len(own))
-        return supported + made_up, notes
 
     try:
-        return _with_retry(attempt)
+        _with_retry(attempt)
     except ModelError as exc:
         if not best[0]:
             raise
         # Losing what is right would be worse: what is missing is named.
         logger.warning("Keeping only what has support: %s", exc)
-        return best
+    # Not always the last one: the model can answer less to be on the safe side.
+    return best
 
 
 def _review(
