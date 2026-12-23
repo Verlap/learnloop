@@ -107,14 +107,15 @@ def get_generation(
 
     content = None
     if generation.status == "ready":
-        blocks = db.get_one(Summary, generation.id).blocks
+        summary = db.get_one(Summary, generation.id)
+        blocks = summary.blocks
         content = SummaryContent.model_validate(
             {
                 "blocks": blocks,
                 "missing_topics": [
                     topic.title for topic, points in _covered(material, blocks) if points is None
                 ],
-                "missing_points": _missing_points(material, blocks)
+                "missing_points": _missing_points(material, summary)
                 if generation.options["style"] in COMPLETE_STYLES
                 else [],
             }
@@ -134,12 +135,18 @@ def _covered(
     return [(topic, points.get(str(topic.id))) for topic in material.topics]
 
 
-def _missing_points(material: Material, blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _missing_points(material: Material, summary: Summary) -> list[dict[str, Any]]:
+    """By topic, the points and then the notes that were not explained."""
     missing = []
-    for topic, covered in _covered(material, blocks):
+    for topic, covered in _covered(material, summary.blocks):
         if covered is None:
             continue
         titles = [p["title"] for number, p in enumerate(topic.points) if number not in covered]
+        named = {title.casefold() for title in titles}
+        for note in summary.missing:
+            if note["topic_id"] == str(topic.id) and note["title"].casefold() not in named:
+                named.add(note["title"].casefold())
+                titles.append(note["title"])
         if titles:
             missing.append({"topic": topic.title, "points": titles})
     return missing

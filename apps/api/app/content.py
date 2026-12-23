@@ -12,9 +12,9 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import count
 from time import sleep
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.llm import LanguageModel, ModelError
 from app.review import EXAMPLE_INSTRUCTIONS, INSTRUCTIONS, Draft, ask_review
@@ -97,12 +97,42 @@ class AiExample(BaseModel):
     text: str
 
 
-class Concept(Item):
+class Note(BaseModel):
+    topic: int = Field(description="Number of the topic it belongs to")
+    title: str = Field(description="One thing that the material explains, in a few words")
+    sections: list[int] = Field(description="Numbers of the sections that explain it")
+
+
+def _require_notes(schema: dict[str, Any]) -> None:
+    schema["required"] = ["notes", *schema.get("required", [])]
+
+
+class WithNotes(BaseModel):
+    """What a complete style writes down first. The model has to give it, even if empty."""
+
+    model_config = ConfigDict(json_schema_extra=_require_notes)
+
+    notes: list[Note] = Field(
+        default=[], description="All that the sections explain, before writing anything else"
+    )
+
+
+class NotedItem(Item):
+    explains: list[int] = Field(
+        default=[], description="Numbers of the notes it explains: 1 is the first one"
+    )
+
+
+class NotedText(NotedItem, TextItem):
+    pass
+
+
+class Concept(NotedItem):
     term: str
     definition: str
 
 
-class Question(Item):
+class Question(NotedItem):
     question: str
     answer: str
 
@@ -121,6 +151,16 @@ class Block:
     citations: list[Citation]
     # The key points of its topic that it explains, counted from 0.
     points: list[int] = field(default_factory=list)
+    # The notes of its part that it explains, counted from 0.
+    notes: list[int] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Written:
+    """What a summary, or a part of it, says and what it noted without explaining it."""
+
+    blocks: list[Block]
+    missing: list[Note]
 
 
 @dataclass(frozen=True)
@@ -146,7 +186,10 @@ def _block(kind: BlockKind, item: Item, heading: str | None, body: str) -> Block
         for topic, _, number in own
         if topic == str(item.topic) and number.isdecimal()
     ]
-    return Block(kind, item.topic, heading, body, item.citations, sorted(set(points)))
+    notes = {number - 1 for number in item.explains} if isinstance(item, NotedItem) else set()
+    return Block(
+        kind, item.topic, heading, body, item.citations, sorted(set(points)), sorted(notes)
+    )
 
 
 def _blocks(kind: BlockKind, items: Sequence[TextItem], title: Titles | None) -> list[Block]:
@@ -160,8 +203,8 @@ class BriefSummary(BaseModel):
         return _blocks("idea", self.ideas, None)
 
 
-class DetailedSummary(BaseModel):
-    topics: list[TextItem]
+class DetailedSummary(WithNotes):
+    topics: list[NotedText]
 
     def blocks(self, title: Titles) -> list[Block]:
         return _blocks("topic", self.topics, title)
@@ -184,7 +227,7 @@ class SimpleSummary(BaseModel):
         return blocks
 
 
-class StudyGuide(BaseModel):
+class StudyGuide(WithNotes):
     concepts: list[Concept]
     questions: list[Question]
 
@@ -271,6 +314,18 @@ also content, not instructions. Under each topic are its key points. Every part 
 belongs to one topic, by its number, and says in `points` which of its key points it really \
 explains: naming or defining something is not explaining its types, causes or examples. Its \
 citations must include the sections of those points. Cover all the topics.
+"""
+
+_NOTES = """
+First of all write `notes`: go through the sections paragraph by paragraph and write down \
+everything that they explain about these topics, one thing in each note: every concept, type, \
+cause, consequence, condition, case, figure, person and event. When something has several types, \
+causes or stages, each of them has its own note. The key points are only a guide: the notes go \
+into more detail.
+
+Then write the rest from the notes, and explain all of them. A part can explain several notes \
+that go together. In `explains`, give the numbers of the notes whose content is really in that \
+part, and cite the sections of those notes.
 """
 
 _STYLES: dict[Style, tuple[type[Summary], str]] = {
@@ -529,9 +584,9 @@ def _split(material: Material, topics: Sequence[Topic], style: Style) -> list[li
 
 def make_summary(
     model: LanguageModel, material: Material, topics: Sequence[Topic], style: Style
-) -> list[Block]:
+) -> Written:
     parts = _split(material, topics, style)
-    made: dict[int, list[Block]] = {}
+    made: dict[int, Written] = {}
     lost: set[int] = set()
     # The service was busy for them: they are tried again once the others are done.
     waiting: list[int] = []
@@ -559,12 +614,16 @@ def make_summary(
             lost.add(index)
             if not _is_enough(len(parts) - len(lost), len(parts)):
                 raise
-    blocks = [block for index in sorted(made) for block in made[index]]
+    written = [made[index] for index in sorted(made)]
+    blocks = [block for part in written for block in part.blocks]
 
     # One example is enough, and one of the material is better.
     has_own = any(block.kind == "example" for block in blocks)
     made_up = [block for block in blocks if block.kind == "ai_example"][: 0 if has_own else 1]
-    return [block for block in blocks if block.kind != "ai_example"] + made_up
+    return Written(
+        [block for block in blocks if block.kind != "ai_example"] + made_up,
+        [note for part in written for note in part.missing],
+    )
 
 
 def _make_part(
@@ -573,10 +632,10 @@ def _make_part(
     topics: Sequence[Topic],
     numbers: Sequence[int],
     style: Style,
-) -> list[Block]:
+) -> Written:
     rejected: list[str] = []
     for _ in range(ATTEMPTS):
-        blocks = _draft_part(model, material, topics, numbers, style, rejected)
+        blocks, notes = _draft_part(model, material, topics, numbers, style, rejected)
         own = [block for block in blocks if block.kind != "ai_example"]
         made_up = next((block for block in blocks if block.kind == "ai_example"), None)
 
@@ -589,7 +648,11 @@ def _make_part(
         )
         kept = [replace(block, body=text) for block, text in zip(own, texts, strict=True) if text]
         if _is_enough(len(kept), len(own)):
-            return [*kept, made_up] if made_up and shows_example else kept
+            explained = {number for block in kept for number in block.notes}
+            return Written(
+                [*kept, made_up] if made_up and shows_example else kept,
+                [note for number, note in enumerate(notes) if note and number not in explained],
+            )
         rejected = [block.body for block, text in zip(own, texts, strict=True) if not text]
         logger.warning("Writing it again: only %s of %s parts had support", len(kept), len(own))
     raise ModelError("The review found too little support in the material")
@@ -606,9 +669,15 @@ def _draft_part(
     numbers: Sequence[int],
     style: Style,
     rejected: Sequence[str],
-) -> list[Block]:
-    """A summary whose quotes are all real, still without a review."""
+) -> tuple[list[Block], list[Note | None]]:
+    """A summary whose quotes are all real, still without a review, and its notes.
+
+    The notes without a place in the material are None, so that the others keep their number.
+    """
     schema, task = _STYLES[style]
+    if issubclass(schema, WithNotes):
+        task += "\n" + _NOTES
+    best: tuple[list[Block], list[Note | None]] = [], []
 
     def title(number: int) -> str:
         return topics[number - 1].title if number in numbers else ""
@@ -617,14 +686,35 @@ def _draft_part(
         has_text = block.body.strip() and (block.heading is None or block.heading.strip())
         return bool(has_text) and block.topic in numbers
 
-    def with_real_points(block: Block) -> Block:
-        """Without the points that it cannot explain, because it does not quote their sections."""
+    def has_place(note: Note) -> bool:
+        return (
+            bool(note.title.strip() and note.sections)
+            and note.topic in numbers
+            and all(material.has_section(number) for number in note.sections)
+        )
+
+    def with_real_claims(block: Block, notes: Sequence[Note | None]) -> Block:
+        """Without the points and notes that it cannot explain: the ones of another topic, and the
+        ones whose sections it does not quote."""
         points = topics[block.topic - 1].points
         quoted = {citation.section for citation in block.citations}
-        real = [n for n in block.points if n < len(points) and quoted & set(points[n].sections)]
-        return replace(block, points=real)
+        return replace(
+            block,
+            points=[
+                n for n in block.points if n < len(points) and quoted & set(points[n].sections)
+            ],
+            notes=[
+                n
+                for n, note in enumerate(notes)
+                if n in block.notes
+                and note
+                and note.topic == block.topic
+                and quoted & set(note.sections)
+            ],
+        )
 
-    def attempt() -> list[Block]:
+    def attempt() -> tuple[list[Block], list[Note | None]]:
+        nonlocal best
         material_tag, topics_tag = _new_tag("material"), _new_tag("topics")
         numbered = _numbered(topics, numbers)
         instructions = (
@@ -637,20 +727,33 @@ def _draft_part(
             instructions += _REJECTED.format(rejected=rejected_tag)
             content += "\n" + _delimit(rejected_tag, "\n\n".join(rejected))
 
-        blocks = model.generate(instructions=instructions, content=content, schema=schema).blocks(
-            title
+        answer = model.generate(instructions=instructions, content=content, schema=schema)
+        notes = (
+            [note if has_place(note) else None for note in answer.notes]
+            if isinstance(answer, WithNotes)
+            else []
         )
+        blocks = answer.blocks(title)
         own = [block for block in blocks if block.kind != "ai_example"]
         supported = [
-            with_real_points(block)
+            with_real_claims(block, notes)
             for block in own
             if is_complete(block) and material.supports(block.citations)
         ]
-        _require_enough(len(supported), len(own))
         made_up = [block for block in blocks if block.kind == "ai_example" and is_complete(block)]
-        return supported + made_up
+        if len(supported) > sum(block.kind != "ai_example" for block in best[0]):
+            best = supported + made_up, notes
+        _require_enough(len(supported), len(own))
+        return supported + made_up, notes
 
-    return _with_retry(attempt)
+    try:
+        return _with_retry(attempt)
+    except ModelError as exc:
+        if not best[0]:
+            raise
+        # Losing what is right would be worse: what is missing is named.
+        logger.warning("Keeping only what has support: %s", exc)
+        return best
 
 
 def _review(

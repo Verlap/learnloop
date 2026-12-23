@@ -75,7 +75,8 @@ def main() -> int:
             outline = make_outline(model, material)
             titles = [topic.title for topic in outline.topics]
             topics = plan(outline)
-            blocks = make_summary(model, material, topics, style)
+            summary = make_summary(model, material, topics, style)
+            blocks = summary.blocks
         except ModelError as exc:
             print(f"FAILED: {exc}")
             problems += 1
@@ -97,6 +98,9 @@ def main() -> int:
             lost = [point.title for n, point in enumerate(topic.points) if n not in covered]
             if number not in missing and lost:
                 print(f"\nPoints left out of {topic.title}: {lost}")
+            unexplained = [note.title for note in summary.missing if note.topic == number]
+            if number not in missing and unexplained:
+                print(f"\nNotes left out of {topic.title}: {unexplained}")
         print(f"\nTopics left out: {[titles[number - 1] for number in sorted(missing)]}")
 
         text = " ".join(written).casefold()

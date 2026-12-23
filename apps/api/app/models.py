@@ -121,6 +121,8 @@ class Summary(Base):
     # `{ kind, topic_id, heading, body_md, citations: [{ section_id, quote }],
     # points }`, in order. `points` are positions in the list of points of the topic.
     blocks: Mapped[list[dict[str, Any]]]
+    # What it noted in the material and did not explain, as `{ topic_id, title }`.
+    missing: Mapped[list[dict[str, Any]]]
 
 
 class GenerationRequest(Base):

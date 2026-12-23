@@ -109,7 +109,7 @@ def _run(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
     if not has_outline:
         topics, topic_ids = _add_outline(engine, model, material.id, sections, text)
 
-    blocks = make_summary(model, text, topics, generation.options["style"])
+    written = make_summary(model, text, topics, generation.options["style"])
 
     with Session(engine) as db:
         if not _finish(db, generation_id, {"status": "ready"}):
@@ -123,9 +123,13 @@ def _run(engine: Engine, model: LanguageModel, generation_id: UUID) -> None:
                 "citations": _stored(block.citations, sections),
                 "points": block.points,
             }
-            for block in blocks
+            for block in written.blocks
         ]
-        db.add(Summary(generation_id=generation_id, blocks=stored))
+        missing = [
+            {"topic_id": str(topic_ids[note.topic - 1]), "title": note.title}
+            for note in written.missing
+        ]
+        db.add(Summary(generation_id=generation_id, blocks=stored, missing=missing))
         db.commit()
 
 
