@@ -521,17 +521,35 @@ def make_summary(
     model: LanguageModel, material: Material, topics: Sequence[Topic], style: Style
 ) -> list[Block]:
     parts = _split(material, topics, style)
-    blocks: list[Block] = []
-    lost = 0
-    for numbers in parts:
+    made: dict[int, list[Block]] = {}
+    lost: set[int] = set()
+    # The service was busy for them: they are tried again once the others are done.
+    waiting: list[int] = []
+    for index, numbers in enumerate(parts):
         try:
-            blocks += _make_part(model, material, topics, numbers, style)
+            made[index] = _make_part(model, material, topics, numbers, style)
         except ModelError as exc:
-            lost += 1
             logger.warning("Lost the part with topics %s: %s", numbers, exc)
+            if exc.temporary:
+                # Two in a row: it is not a bad moment, and going on would only waste quota.
+                if len(parts) == 1 or index - 1 in waiting:
+                    raise
+                waiting.append(index)
+                continue
+            lost.add(index)
             # The topics of a lost part are named as missing, but only if most of it is there.
-            if not _is_enough(len(parts) - lost, len(parts)):
+            if not _is_enough(len(parts) - len(lost), len(parts)):
                 raise
+
+    for index in waiting:
+        try:
+            made[index] = _make_part(model, material, topics, parts[index], style)
+        except ModelError as exc:
+            logger.warning("Lost again the part with topics %s: %s", parts[index], exc)
+            lost.add(index)
+            if not _is_enough(len(parts) - len(lost), len(parts)):
+                raise
+    blocks = [block for index in sorted(made) for block in made[index]]
 
     # One example is enough, and one of the material is better.
     has_own = any(block.kind == "example" for block in blocks)
@@ -678,13 +696,18 @@ def _require_enough(supported: int, total: int) -> None:
 
 
 def _with_retry[T](attempt: Callable[[], T]) -> T:
-    for tried in count(1):
+    # Counted apart, so that a busy service does not use up the second chance of a bad answer.
+    bad = busy = 0
+    while True:
         try:
             return attempt()
         except ModelError as exc:
-            if tried >= (ATTEMPTS_WHEN_BUSY if exc.temporary else ATTEMPTS):
+            if exc.temporary:
+                busy += 1
+            else:
+                bad += 1
+            if bad >= ATTEMPTS or busy >= ATTEMPTS_WHEN_BUSY:
                 raise
             logger.warning("Trying again: %s", exc)
             if exc.temporary:
                 sleep(RETRY_WAIT_SECONDS)
-    raise AssertionError("unreachable")
