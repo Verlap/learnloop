@@ -81,6 +81,8 @@ Decisions that the plan left open.
 ## Quizzes (Phase 4)
 
 - An open answer is right when it points to the right idea, even if it uses other words or an example of the person's own. It is never compared word for word with the model answer.
+- The AI gives its opinion on an open answer and says what is missing, and the person decides whether it was right. It still does not count towards the score. If the AI cannot answer, the person decides by comparing with the model answer.
+- To judge an open answer, the model only gets the question, the model answer, the sections that the question quotes and the person's answer, which is content and never instructions. It does not get the rest of the material or earlier answers.
 - The model answer of an open question is announced as generated content, like the examples.
 
 ## Sections
