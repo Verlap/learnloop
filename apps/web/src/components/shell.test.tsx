@@ -202,6 +202,44 @@ describe("side panels on a wide screen", () => {
   });
 });
 
+describe("collapsing the material", () => {
+  beforeEach(wideScreen);
+
+  const text = () => within(panel()).queryByRole("region", { name: "Página 3" });
+
+  it("collapses and expands with the keyboard, without losing the focus", async () => {
+    const { container } = renderStudy();
+    (await screen.findByRole("button", { name: t.collapseMaterial })).focus();
+
+    await userEvent.keyboard("{Enter}");
+    const expand = screen.getByRole("button", { name: t.expandMaterial });
+    expect(expand).toHaveFocus();
+    expect(document.getElementById(expand.getAttribute("aria-controls") ?? "")).toHaveAttribute(
+      "data-collapsed",
+      "true",
+    );
+    expect((await axe.run(container)).violations).toEqual([]);
+
+    await userEvent.keyboard("{Enter}");
+    const collapse = screen.getByRole("button", { name: t.collapseMaterial });
+    expect(collapse).toHaveFocus();
+    expect(document.getElementById(collapse.getAttribute("aria-controls") ?? "")).toHaveAttribute(
+      "data-collapsed",
+      "false",
+    );
+  });
+
+  it("expands by itself to show the quote of a link", async () => {
+    renderStudy();
+    await userEvent.click(await screen.findByRole("button", { name: t.collapseMaterial }));
+
+    await userEvent.click(await screen.findByRole("link", { name: "Página 3" }));
+
+    expect(screen.getByRole("button", { name: t.collapseMaterial })).toBeInTheDocument();
+    expect(text()).toHaveFocus();
+  });
+});
+
 describe("waiting", () => {
   it("says that the material is being read", async () => {
     renderApp(<MaterialsPage />);

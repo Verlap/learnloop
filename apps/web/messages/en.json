@@ -162,6 +162,8 @@
     "openStudies": "Open studies",
     "closeStudies": "Close studies",
     "openMaterial": "Open material",
-    "closeMaterial": "Close material"
+    "closeMaterial": "Close material",
+    "collapseMaterial": "Collapse material",
+    "expandMaterial": "Expand material"
   }
 }
