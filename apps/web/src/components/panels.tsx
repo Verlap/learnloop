@@ -22,22 +22,41 @@ type Panels = {
   open: PanelName | null;
   show: (name: PanelName) => void;
   close: () => void;
+  /** On a wide screen the material can be a narrow strip, to leave its place to the rest. */
+  collapsed: boolean;
+  toggle: () => void;
 };
 
-const PanelsContext = createContext<Panels>({ open: null, show: () => {}, close: () => {} });
+const PanelsContext = createContext<Panels>({
+  open: null,
+  show: () => {},
+  close: () => {},
+  collapsed: false,
+  toggle: () => {},
+});
 
 export const usePanels = () => useContext(PanelsContext);
 
 export function PanelsProvider({ children }: { children: ReactNode }) {
   const [asked, setAsked] = useState<PanelName | null>(null);
-  const wide = { studies: useWide(WIDE.studies), material: useWide(WIDE.material) };
+  const [collapsed, setCollapsed] = useState(false);
+  const wideStudies = useWide(WIDE.studies);
+  const wideMaterial = useWide(WIDE.material);
+  const wide = { studies: wideStudies, material: wideMaterial };
   const open = asked && !wide[asked] ? asked : null;
   const opener = useRef<Element>(null);
 
-  const show = useCallback((name: PanelName) => {
-    opener.current = document.activeElement;
-    setAsked(name);
-  }, []);
+  const show = useCallback(
+    (name: PanelName) => {
+      if (name === "material") setCollapsed(false);
+      // Beside the page there is nothing to open, now or if the screen gets narrow later.
+      if (name === "material" ? wideMaterial : wideStudies) return;
+      opener.current = document.activeElement;
+      setAsked(name);
+    },
+    [wideMaterial, wideStudies],
+  );
+  const toggle = useCallback(() => setCollapsed((previous) => !previous), []);
   const close = useCallback(() => setAsked(null), []);
 
   // Back to where the person was, once it can have the focus again.
@@ -47,7 +66,10 @@ export function PanelsProvider({ children }: { children: ReactNode }) {
     opener.current = null;
   }, [open]);
 
-  const value = useMemo(() => ({ open, show, close }), [open, show, close]);
+  const value = useMemo(
+    () => ({ open, show, close, collapsed, toggle }),
+    [open, show, close, collapsed, toggle],
+  );
   return <PanelsContext value={value}>{children}</PanelsContext>;
 }
 
@@ -75,7 +97,7 @@ const PLACE = {
     close: "md:hidden",
   },
   material: {
-    base: "right-0 w-[min(25rem,92%)] bg-panel xl:static xl:visible xl:w-auto xl:translate-x-0",
+    base: "right-0 w-[min(34rem,94%)] bg-panel xl:relative xl:visible xl:w-auto xl:translate-x-0",
     hidden: "translate-x-full",
     close: "xl:hidden",
   },
@@ -85,10 +107,17 @@ const PLACE = {
 const OPEN = "visible transition-[translate]";
 const CLOSED = "invisible transition-[translate,visibility]";
 
-type Props = { name: PanelName; label: string; closeLabel: string; children: ReactNode };
+type Props = {
+  name: PanelName;
+  label: string;
+  closeLabel: string;
+  /** Beside the page, in the place of the button to close. */
+  toggle?: ReactNode;
+  children: ReactNode;
+};
 
 /** A side of the page. Where it does not fit, it opens over the rest and Escape closes it. */
-export function Panel({ name, label, closeLabel, children }: Props) {
+export function Panel({ name, label, closeLabel, toggle, children }: Props) {
   const { open, close } = usePanels();
   const closeRef = useRef<HTMLButtonElement>(null);
   const isOpen = open === name;
@@ -125,6 +154,7 @@ export function Panel({ name, label, closeLabel, children }: Props) {
         >
           <Icon name="close" />
         </button>
+        {toggle}
         {/* Only this moves, so that the button to close is always there. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto motion-safe:scroll-smooth">
           {children}

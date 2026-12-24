@@ -23,7 +23,7 @@ export function MaterialDetail({ id }: { id: string }) {
   const t = useTranslations("Materials");
   const shell = useTranslations("Shell");
   const { data: material, error, refetch } = useMaterial(id);
-  const { open, show: showPanel } = usePanels();
+  const { open, show: showPanel, collapsed } = usePanels();
   const [shown, setShown] = useState<Shown>();
 
   const showSection = useCallback(
@@ -58,7 +58,7 @@ export function MaterialDetail({ id }: { id: string }) {
 
   return (
     <ShowSectionContext value={showSection}>
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className={`grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${collapsed ? "xl:grid-cols-[minmax(0,1fr)_3.5rem]" : "xl:grid-cols-[minmax(0,1fr)_clamp(28rem,42%,42rem)]"}`}>
         <div inert={open === "material"} className="flex min-w-0 flex-col">
           <TopBar title={material.title} wideFrom="xl">
             <PanelButton name="material" label={shell("openMaterial")} />

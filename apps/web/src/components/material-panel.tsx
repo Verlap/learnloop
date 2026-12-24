@@ -9,9 +9,10 @@ import { findQuote } from "@/lib/materials/find-quote";
 import { type MaterialWithSections, useDeleteMaterial } from "@/lib/materials/materials";
 
 import { MaterialSummary } from "./material-summary";
-import { Panel } from "./panels";
+import { Icon } from "./icon";
+import { Panel, usePanels } from "./panels";
 import { type Place, useSectionName } from "./section-link";
-import { DANGER_BUTTON, LINK, NOTE, SOFT_BUTTON } from "./styles";
+import { DANGER_BUTTON, ICON_BUTTON, LINK, NOTE, SOFT_BUTTON } from "./styles";
 
 /** `time` changes with each click, so that the same link works again. */
 export type Shown = Place & { time: number };
@@ -21,6 +22,7 @@ export function MaterialPanel({ material, shown }: { material: MaterialWithSecti
   const t = useTranslations("Materials");
   const shell = useTranslations("Shell");
   const sectionName = useSectionName();
+  const { collapsed } = usePanels();
   const shownRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -31,38 +33,76 @@ export function MaterialPanel({ material, shown }: { material: MaterialWithSecti
   }, [shown]);
 
   return (
-    <Panel name="material" label={shell("material")} closeLabel={shell("closeMaterial")}>
-      <div className="flex flex-col gap-3 border-b border-divider px-5 pt-5 pb-4">
-        <div className="pr-12 xl:pr-0">
-          <h2 className="text-xl">{shell("material")}</h2>
-          <MaterialSummary material={material} />
+    <Panel
+      name="material"
+      label={shell("material")}
+      closeLabel={shell("closeMaterial")}
+      toggle={<CollapseButton />}
+    >
+      <div
+        id="material-text"
+        data-collapsed={collapsed}
+        className="data-[collapsed=true]:xl:hidden"
+      >
+        <div className="flex flex-col gap-3 border-b border-divider px-5 pt-5 pb-4">
+          <div className="pr-12">
+            <h2 className="text-xl">{shell("material")}</h2>
+            <MaterialSummary material={material} />
+          </div>
+          {material.truncated && <p className={NOTE}>{t("truncated")}</p>}
+          <DeleteMaterial id={material.id} />
         </div>
-        {material.truncated && <p className={NOTE}>{t("truncated")}</p>}
-        <DeleteMaterial id={material.id} />
-      </div>
-      <div className="flex flex-col gap-7 px-5 py-5">
-        {material.sections.map((section) => (
-          <section
-            key={section.id}
-            ref={section.id === shown?.id ? shownRef : undefined}
-            id={`section-${section.id}`}
-            aria-labelledby={`heading-${section.id}`}
-            tabIndex={-1}
-            className="flex flex-col gap-2 rounded-lg"
-          >
-            <h2 id={`heading-${section.id}`} className="font-sans text-sm text-muted">
-              {sectionName(section)}
-            </h2>
-            <p className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
-              <MarkedText
-                text={section.text}
-                quote={section.id === shown?.id ? shown.quote : undefined}
-              />
-            </p>
-          </section>
-        ))}
+        <div className="flex flex-col gap-7 px-5 py-5">
+          {material.sections.map((section) => (
+            <section
+              key={section.id}
+              ref={section.id === shown?.id ? shownRef : undefined}
+              id={`section-${section.id}`}
+              aria-labelledby={`heading-${section.id}`}
+              tabIndex={-1}
+              className="flex flex-col gap-2 rounded-lg"
+            >
+              <h2 id={`heading-${section.id}`} className="font-sans text-sm text-muted">
+                {sectionName(section)}
+              </h2>
+              <p className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
+                <MarkedText
+                  text={section.text}
+                  quote={section.id === shown?.id ? shown.quote : undefined}
+                />
+              </p>
+            </section>
+          ))}
+        </div>
       </div>
     </Panel>
+  );
+}
+
+/** The same button in both states, so that the focus stays on it. */
+function CollapseButton() {
+  const t = useTranslations("Shell");
+  const { collapsed, toggle } = usePanels();
+  const label = collapsed ? t("expandMaterial") : t("collapseMaterial");
+
+  return (
+    <div className="absolute top-3 right-1.5 z-10 hidden flex-col items-center gap-2 bg-inherit xl:flex">
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-controls="material-text"
+        onClick={toggle}
+        className={ICON_BUTTON}
+      >
+        <Icon name={collapsed ? "expand" : "collapse"} />
+      </button>
+      {collapsed && (
+        <span aria-hidden="true" className="text-sm font-semibold text-muted [writing-mode:vertical-rl]">
+          {t("material")}
+        </span>
+      )}
+    </div>
   );
 }
 

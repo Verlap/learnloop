@@ -104,6 +104,7 @@ Decisions that the plan left open.
 - **Type:** Literata for titles and Figtree for the rest.
 - **Structure:** the studies on the left, what was generated in the middle and the material on the right. The studies fit beside the page from 48rem and the material from 80rem. Below that they open over it, and what is behind is `inert`. The widths are in rem, so a zoom of 200% also changes the structure.
 - **Panels:** opening one moves the focus into it. Escape, its button or a click outside close it, and the focus goes back to where it was. A panel is visible at once when it opens: while its visibility was animated, it could not have the focus. jsdom does not notice this, so check it in a real browser.
+- **Collapsing the material:** where it fits beside the page, a button turns it into a narrow strip and back. It stays that way when changing studies, and a link to a section expands it.
 - **Links to a section** open the material there, with the quote marked. The quote is found as the API does, ignoring spaces, capitals and the ways of writing the same letter. If it is not found, the section is shown without a mark.
 - **Summaries** are shown one after another, the oldest first, and a new version takes the place of the one before. The styles that are missing are offered at the end. The box to write in the chat arrives with the chat, and quizzes and flashcards are not announced until they work.
 - **New study:** the first step is `/materials` and the second one is the page of the material while it has no summaries, so leaving halfway loses nothing.
@@ -130,6 +131,6 @@ Decisions that the plan left open.
 
 ## Sections
 
-- **PDF:** one section per page, keeping the page number. Pages without text give no section.
+- **PDF:** one section per page, keeping the page number. Pages without text give no section. The number printed alone in the first or the last line is taken out when it is the one of the page, because the section already shows it and it is not content for the model. Migration `0007` does the same with the PDFs saved before.
 - **DOCX:** split at heading styles; a section longer than about 3000 characters is split again at paragraph boundaries. Table rows are read as `a | b`.
 - **TXT and pasted text:** paragraphs grouped into sections of about 3000 characters, never splitting a paragraph. Paragraphs are separated by blank lines; in a text without any, each line is a paragraph.
