@@ -1259,12 +1259,25 @@
           "remaining": {
             "type": "integer",
             "title": "Remaining"
+          },
+          "resets_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resets At"
           }
         },
         "type": "object",
         "required": [
           "limit",
-          "remaining"
+          "remaining",
+          "resets_at"
         ],
         "title": "UsageResponse"
       },
