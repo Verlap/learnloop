@@ -36,4 +36,4 @@ def test_a_page_with_only_its_number_has_no_text() -> None:
     assert texts("One", "2", "Three") == [(1, "One"), (3, "Three")]
     with pytest.raises(ApiError) as error:
         extract_file("scan.pdf", pdf("1", "2"))
-    assert error.value.code == "NO_TEXT"
+    assert error.value.body.code == "NO_TEXT"

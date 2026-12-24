@@ -127,6 +127,16 @@ def _group(paragraphs: Iterable[str]) -> Iterator[ExtractedSection]:
         yield ExtractedSection("\n\n".join(current))
 
 
+def _without_page_number(text: str, page: int) -> str:
+    """Take out the number printed at the top or the bottom, which the section already has."""
+    space = r"[^\S\n]*"
+    label = rf"(?:(?:p[áa]gina|p[áa]g|page|p)\b\.?)?{space}"
+    total = rf"(?:{space}(?:/|de|of){space}\d+)?"
+    number = rf"[^\w\n]*{label}{page}{total}[^\w\n]*"
+    text = re.sub(rf"\A{number}(?:\n|\Z)", "", clean(text), flags=re.IGNORECASE)
+    return re.sub(rf"(?:\n|\A){number}\Z", "", text, flags=re.IGNORECASE)
+
+
 def _read_pdf(data: bytes) -> Iterator[ExtractedSection]:
     if b"%PDF-" not in data[:1024]:
         raise _invalid_file()
@@ -135,7 +145,7 @@ def _read_pdf(data: bytes) -> Iterator[ExtractedSection]:
     if reader.is_encrypted and reader.decrypt("") == PasswordType.NOT_DECRYPTED:
         raise _no_text()
     for number, page in enumerate(reader.pages, start=1):
-        yield ExtractedSection(page.extract_text(), number)
+        yield ExtractedSection(_without_page_number(page.extract_text(), number), number)
 
 
 def _read_docx(data: bytes) -> Iterator[ExtractedSection]:
