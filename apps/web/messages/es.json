@@ -122,13 +122,17 @@
       "example": "Ejemplo",
       "concept": "Conceptos",
       "question": "Preguntas para repasar",
-      "ai_example": "Ejemplo adicional"
+      "ai_example": "Ejemplo adicional",
+      "term": "Palabras difíciles"
     },
     "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente.",
     "aiLabel": "Ejemplo creado por IA",
     "aiNotice": "Contenido generado: este ejemplo no está en tu material y puede tener errores.",
     "limitDemo": "La demo llegó a su límite de uso de la IA por hoy. Vuelve mañana.",
     "missingPoints": "Este resumen no incluye estos puntos clave del material:",
-    "usage": "Uso de IA: te quedan {remaining} de {limit} llamadas en 24 horas"
+    "usage": "Uso de IA: te quedan {remaining} de {limit} llamadas en 24 horas",
+    "dictionary": "Diccionario",
+    "aiTermLabel": "Explicación creada por IA",
+    "aiTermNotice": "Contenido generado: estas explicaciones no están en tu material y pueden tener errores."
   }
 }

@@ -122,13 +122,17 @@
       "example": "Example",
       "concept": "Concepts",
       "question": "Review questions",
-      "ai_example": "Additional example"
+      "ai_example": "Additional example",
+      "term": "Difficult words"
     },
     "disclaimer": "Generated with AI from your material. Check what matters in the source.",
     "aiLabel": "Example created by AI",
     "aiNotice": "Generated content: this example is not in your material and may have mistakes.",
     "limitDemo": "The demo reached its limit of AI use for today. Come back tomorrow.",
     "missingPoints": "This summary leaves out these key points of the material:",
-    "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours"
+    "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours",
+    "dictionary": "Dictionary",
+    "aiTermLabel": "Explanation created by AI",
+    "aiTermNotice": "Generated content: these explanations are not in your material and may have mistakes."
   }
 }

@@ -136,7 +136,15 @@ function SummaryContent({ content, sections }: ContentProps) {
   const format = useFormatter();
   if (!content) return null;
 
-  const kinds = [...new Set(content.blocks.map((block) => block.kind))];
+  const terms = content.blocks.filter((block) => block.kind === "term");
+  const topics = [
+    ...new Set(content.blocks.filter(({ kind }) => kind === "topic").map((b) => b.topic_id)),
+  ];
+  // An example goes with its topic, if the summary has it.
+  const inTopic = (block: SummaryBlock) =>
+    ["topic", "example", "ai_example"].includes(block.kind) && topics.includes(block.topic_id);
+  const others = content.blocks.filter((block) => block.kind !== "term" && !inTopic(block));
+  const kinds = [...new Set(others.map((block) => block.kind))];
 
   return (
     <div className="flex flex-col gap-5">
@@ -158,40 +166,121 @@ function SummaryContent({ content, sections }: ContentProps) {
           </ul>
         </div>
       )}
+      {topics.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-lg font-semibold">{t("kinds.topic")}</h3>
+          <ul className="flex flex-col gap-4">
+            {topics.map((id) => (
+              <TopicParts
+                key={id}
+                blocks={content.blocks.filter((block) => inTopic(block) && block.topic_id === id)}
+                sections={sections}
+                terms={terms}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       {kinds.map((kind) => (
         <div key={kind} className="flex flex-col gap-3">
           <h3 className="text-lg font-semibold">{t(`kinds.${kind}`)}</h3>
           <ul className="flex flex-col gap-4">
-            {content.blocks
+            {others
               .filter((block) => block.kind === kind)
               .map((block, index) => (
-                <Block key={index} block={block} sections={sections} />
+                <li key={index} className="flex flex-col gap-1">
+                  {block.heading && <h4 className="font-semibold">{block.heading}</h4>}
+                  <Block block={block} sections={sections} terms={terms} />
+                </li>
               ))}
           </ul>
         </div>
       ))}
+      {terms.length > 0 && <Dictionary terms={terms} sections={sections} />}
     </div>
   );
 }
 
-function Block({ block, sections }: { block: SummaryBlock; sections: Sections }) {
+type PartsProps = { blocks: SummaryBlock[]; sections: Sections; terms: SummaryBlock[] };
+
+/** All that the summary says about a topic, under a single title. */
+function TopicParts({ blocks, sections, terms }: PartsProps) {
+  const t = useTranslations("Study");
+  const parts = blocks.filter(({ kind }) => kind === "topic");
+  const examples = blocks.filter(({ kind }) => kind !== "topic");
+
+  return (
+    <li className="flex flex-col gap-3">
+      <h4 className="font-semibold">{parts[0].heading}</h4>
+      {parts.map((block, index) => (
+        <div key={index} className="flex flex-col gap-1">
+          <Block block={block} sections={sections} terms={terms} />
+        </div>
+      ))}
+      {examples.map((block, index) => (
+        <div key={index} className="flex flex-col gap-1">
+          {block.kind === "example" && <p className="font-medium">{t("kinds.example")}</p>}
+          <Block block={block} sections={sections} terms={terms} />
+        </div>
+      ))}
+    </li>
+  );
+}
+
+type BlockProps = { block: SummaryBlock; sections: Sections; terms: SummaryBlock[] };
+
+function Block({ block, sections, terms }: BlockProps) {
   const t = useTranslations("Study");
 
   if (block.kind === "ai_example") {
     return (
-      <li>
-        <AiContent label={t("aiLabel")} notice={t("aiNotice")}>
-          <GeneratedMarkdown>{block.body_md}</GeneratedMarkdown>
-        </AiContent>
-      </li>
+      <AiContent label={t("aiLabel")} notice={t("aiNotice")}>
+        <GeneratedMarkdown terms={terms}>{block.body_md}</GeneratedMarkdown>
+      </AiContent>
     );
   }
 
   return (
-    <li className="flex flex-col gap-1">
-      {block.heading && <h4 className="font-semibold">{block.heading}</h4>}
-      <GeneratedMarkdown>{block.body_md}</GeneratedMarkdown>
+    <>
+      <GeneratedMarkdown terms={terms}>{block.body_md}</GeneratedMarkdown>
       <Sources citations={block.citations} sections={sections} />
-    </li>
+    </>
+  );
+}
+
+/** Every difficult word, with the explanations that are not in the material apart. */
+function Dictionary({ terms, sections }: { terms: SummaryBlock[]; sections: Sections }) {
+  const t = useTranslations("Study");
+  const fromMaterial = terms.filter(({ citations }) => citations.length > 0);
+  const byAi = terms.filter(({ citations }) => citations.length === 0);
+
+  function list(words: SummaryBlock[]) {
+    return (
+      <dl className="flex flex-col gap-3">
+        {words.map((term) => (
+          <div key={term.heading}>
+            <dt className="font-semibold">{term.heading}</dt>
+            <dd className="flex flex-col gap-1">
+              <GeneratedMarkdown>{term.body_md}</GeneratedMarkdown>
+              {term.citations.length > 0 && (
+                <Sources citations={term.citations} sections={sections} />
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-lg font-semibold">{t("dictionary")}</h3>
+      {fromMaterial.length > 0 && list(fromMaterial)}
+      {byAi.length > 0 && (
+        <AiContent label={t("aiTermLabel")} notice={t("aiTermNotice")}>
+          {list(byAi)}
+        </AiContent>
+      )}
+    </div>
   );
 }

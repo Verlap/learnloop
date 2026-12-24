@@ -70,6 +70,10 @@ Decisions that the plan left open.
 - A summary is stored as a list of parts (`kind`, `heading`, `body_md`, `citations`), not as a single Markdown text as the plan said, so that each part links to its source.
 - **A second review.** A quote does not prove that the text next to it adds nothing, so another call checks each sentence against the material and the code removes the ones without support. Under 80 % of the parts left, the summary is written again once, knowing what was rejected. A main idea without support is replaced by its quote. Without a review nothing is shown. The review reads each text next to its term, question or topic, because a definition alone looks incomplete, and rejects the ones that do not match it. The titles of topics, terms and questions are not reviewed by themselves.
 - **Examples.** The simple summary uses an example of the material, with its quote. If there is none, the model can make one up: it is stored as `ai_example`, without quotes, and has its own review (it illustrates an idea, does not contradict the material and adds no concepts). If it does not pass, it is left out. It never covers a topic and is never used for quizzes or flashcards.
+- **Difficult words.** The simple summary gives the main idea of each topic in everyday words, and explains apart (`term`) the technical ones that remain. In the text they show their explanation with the mouse, the focus or a tap, and a dictionary at the end lists them all. When the material does not explain a word, the AI does: it is stored without quotes and announced as generated content. The code leaves out the words that are not in the text, and the review the explanations that are wrong or hard to understand. They never count as covering a topic.
+- **Claims are checked.** Quoting the right section does not prove that a point is explained. In the same call, the review says which of the points and notes that each part claims are really explained in it. The others are named as missing, and so is a claim without a verdict: a needless notice is better than a silent gap.
+- **Parts by topic.** The web shows the title of a topic once, with all its parts and its examples.
+- When a quote is discarded, the log says why (wrong section, too short, not in the material), but never the quote.
 - **Content that is not in the material** goes in a box (`AiContent`) with a visible label. With the mouse or the keyboard focus it shows a longer notice, and screen readers announce the label and the notice before the content.
 - **Prompt injection.** It cannot be ruled out, only made hard and harmless: the material goes apart from the instructions, between delimiters with a random part; the model has no tools, no web and only sees that material; answers follow a schema; the web renders basic Markdown without HTML, images or links. A quote proves that the text exists, not that the explanation is right.
 - Each part takes 2 calls to Gemini (write and review), and the first generation of a material 2 more (topics and review of the main idea): 4 in all for a short material. A long one takes another for the second look at the topics. Retries add more. No call starts if it could end after 280 seconds, so that the work ends before it is taken for lost.
@@ -101,6 +105,16 @@ Decisions that the plan left open.
 - The opinion can be "right", "incomplete", "wrong" or "not sure". The last one is for when the quoted sections are not enough to judge the answer: the AI says so instead of making up a verdict.
 - To judge an open answer, the model only gets the question, the model answer, the sections that the question quotes and the person's answer, which is content and never instructions. It does not get the rest of the material or earlier answers.
 - The model answer of an open question is announced as generated content, like the examples.
+
+## Study chat (planned)
+
+- Design comes first, then the chat, and quizzes and flashcards after them, so that they are not built on screens that will change.
+- A study has one material and one chat, whose history is stored and shown when the person returns.
+- An answer can say things that are not in the material when they are about its subject. They go in the box of generated content, apart from what the material says.
+- A question about something else (a cake recipe while studying the immune system) is not answered: the chat says what the study is about.
+- Each answer takes one call to Gemini. The code checks its quotes; there is no second review for now.
+- The model gets the main idea, the topics, the sections related to the question, the last messages and a short summary of the earlier ones, never the whole history. The sections are found in PostgreSQL, without calls.
+- The use of AI is shown only as a percentage of the calls of the person.
 
 ## Sections
 
