@@ -103,7 +103,6 @@ describe("difficult words", () => {
 
     await userEvent.hover(word);
     expect(screen.getByRole("tooltip")).toHaveTextContent("A cell becomes two.");
-    expect(screen.getByRole("tooltip")).not.toHaveTextContent(t.aiTermLabel);
 
     await userEvent.unhover(word);
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -115,14 +114,17 @@ describe("difficult words", () => {
 
     word.focus();
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
-    expect(word).toHaveAccessibleDescription("A cell becomes two.");
+    expect(word).toHaveAccessibleDescription(`${t.aiTermLabel}: A cell becomes two.`);
     await userEvent.keyboard("{Escape}");
 
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("says first that an explanation is by the AI when the material does not have it", async () => {
-    show(text, term("Mitosis", "A cell becomes two."));
+  it.each([
+    { name: "without quotes", own: [] },
+    { name: "with a quote, because its words are still by the AI", own: citations },
+  ])("says first that an explanation is by the AI, $name", async ({ own }) => {
+    show(text, term("Mitosis", "A cell becomes two.", own));
     const word = await screen.findByRole("button", { name: /^mitosis$/i });
 
     await userEvent.click(word);
@@ -138,19 +140,22 @@ describe("difficult words", () => {
     expect(screen.queryByRole("button", { name: "Cell" })).not.toBeInTheDocument();
   });
 
-  it("lists them all in a dictionary, with the ones by the AI apart", async () => {
+  it("lists them all in a dictionary announced as generated, with what the material says", async () => {
     const { container } = show(
       text,
-      term("Mitosis", "A cell becomes two.", citations),
+      term("Mitosis", "Like a photocopier.", citations),
       term("Cells", "Tiny living pieces."),
     );
 
     const dictionary = (await screen.findByRole("heading", { name: t.dictionary }))
       .parentElement as HTMLElement;
     const own = within(dictionary).getByRole("group", { name: t.aiTermLabel });
+    expect(own).toHaveAccessibleDescription(t.aiTermNotice);
     expect(own).toHaveTextContent("Tiny living pieces.");
-    expect(own).not.toHaveTextContent("A cell becomes two.");
-    expect(dictionary).toHaveTextContent("A cell becomes two.");
+    expect(own).toHaveTextContent("Like a photocopier.");
+    // Only the word that has a quote says where it is in the material.
+    expect(within(own).getAllByText(new RegExp(t.inMaterial))).toHaveLength(1);
+    expect(within(own).getByRole("link", { name: "Sección 1" })).toBeInTheDocument();
     expect((await axe.run(container)).violations).toEqual([]);
   });
 });
