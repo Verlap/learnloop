@@ -2,25 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { type DragEvent, type SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { type DragEvent, type SubmitEvent, useEffect, useRef, useState } from "react";
 
 import { getPathname } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { type Material, useCreateMaterial } from "@/lib/materials/materials";
 
+import { ReadingSheet } from "./reading-sheet";
+import { BUTTON, ERROR, FIELD, MUTED, NOTE, RADIO } from "./styles";
 import { TextField } from "./text-field";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const EXTENSIONS = [".pdf", ".docx", ".txt"];
 
-const BUTTON =
-  "self-start rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60";
-const ERROR = "text-sm text-red-700 dark:text-red-400";
-
 export function MaterialForm() {
   const t = useTranslations("Materials");
   const [mode, setMode] = useState<"file" | "paste">("file");
-  const privacyId = useId();
 
   const router = useRouter();
   const locale = useLocale();
@@ -29,27 +26,24 @@ export function MaterialForm() {
   }
 
   return (
-    <section aria-labelledby={`${privacyId}-title`} className="flex flex-col gap-4">
-      <h2 id={`${privacyId}-title`} className="text-xl font-semibold">
-        {t("addTitle")}
-      </h2>
-      <p className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
-        {t("privacy")}
-      </p>
+    <div className="flex flex-col gap-5">
+      <p className={NOTE}>{t("privacy")}</p>
       <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
         <legend className="mb-1 font-medium">{t("mode")}</legend>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2.5">
           <input
             type="radio"
+            className={RADIO}
             name="mode"
             checked={mode === "file"}
             onChange={() => setMode("file")}
           />
           {t("modeFile")}
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2.5">
           <input
             type="radio"
+            className={RADIO}
             name="mode"
             checked={mode === "paste"}
             onChange={() => setMode("paste")}
@@ -58,7 +52,18 @@ export function MaterialForm() {
         </label>
       </fieldset>
       {mode === "file" ? <FileForm onCreated={open} /> : <PasteForm onCreated={open} />}
-    </section>
+    </div>
+  );
+}
+
+function Reading() {
+  const t = useTranslations("Materials");
+
+  return (
+    <div role="status" className="flex animate-appear flex-wrap items-center gap-5 py-4">
+      <ReadingSheet />
+      <p className="min-w-48 flex-1 text-lg">{t("reading")}</p>
+    </div>
   );
 }
 
@@ -119,8 +124,8 @@ function FileForm({ onCreated }: FormProps) {
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
-        className={`flex flex-col gap-2 rounded-md border-2 border-dashed px-4 py-6 ${
-          dragging ? "border-foreground" : "border-neutral-500"
+        className={`flex flex-col gap-2 rounded-2xl border-2 border-dashed bg-card px-5 py-8 ${create.isPending ? "hidden" : ""} ${
+          dragging ? "border-accent" : "border-line"
         }`}
       >
         <label htmlFor="file" className="font-medium">
@@ -137,9 +142,9 @@ function FileForm({ onCreated }: FormProps) {
             choose(event.target.files?.[0]);
             event.target.value = ""; // so that choosing the same file again is noticed
           }}
-          className="text-transparent file:mr-3 file:rounded-md file:border file:border-solid file:border-neutral-500 file:px-3 file:py-1 file:text-foreground"
+          className="max-w-full text-transparent file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-solid file:border-line file:bg-background file:px-4 file:font-medium file:text-foreground"
         />
-        <p id="file-hint" className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p id="file-hint" className={MUTED}>
           {t("fileHint")}
         </p>
         <p role="status" className="break-all">
@@ -151,7 +156,8 @@ function FileForm({ onCreated }: FormProps) {
           </p>
         )}
       </div>
-      <button type="submit" disabled={create.isPending} className={BUTTON}>
+      {create.isPending && <Reading />}
+      <button type="submit" disabled={create.isPending} className={`self-start ${BUTTON}`}>
         {create.isPending ? t("uploading") : t("upload")}
       </button>
     </form>
@@ -209,7 +215,7 @@ function PasteForm({ onCreated }: FormProps) {
           rows={10}
           aria-invalid={errors.text ? true : undefined}
           aria-describedby={errors.text ? "text-error" : undefined}
-          className="rounded-md border border-neutral-500 bg-transparent px-3 py-2 aria-invalid:border-red-700 dark:aria-invalid:border-red-400"
+          className={FIELD}
         />
         {errors.text && (
           <p id="text-error" className={ERROR}>
@@ -217,7 +223,8 @@ function PasteForm({ onCreated }: FormProps) {
           </p>
         )}
       </div>
-      <button type="submit" disabled={create.isPending} className={BUTTON}>
+      {create.isPending && <Reading />}
+      <button type="submit" disabled={create.isPending} className={`self-start ${BUTTON}`}>
         {create.isPending ? t("saving") : t("save")}
       </button>
     </form>

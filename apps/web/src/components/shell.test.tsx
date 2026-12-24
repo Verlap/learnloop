@@ -4,7 +4,7 @@ import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MaterialsPage from "@/app/[locale]/(private)/materials/page";
-import { messages, narrowScreen, renderApp } from "@/test-utils";
+import { messages, narrowScreen, renderApp, wideScreen } from "@/test-utils";
 
 import { MaterialDetail } from "./material-detail";
 import { Shell } from "./shell";
@@ -135,6 +135,7 @@ describe("side panels on a narrow screen", () => {
     { name: "material", opener: t.openMaterial, closer: t.closeMaterial, target: panel },
   ])("$name opens and closes with the keyboard", async ({ opener, closer, target }) => {
     const { container } = renderStudy();
+    await screen.findByRole("heading", { level: 1, name: "Biology" });
     const button = await screen.findByRole("button", { name: opener });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).toHaveAttribute("aria-controls", target().id);
@@ -175,6 +176,8 @@ describe("side panels on a narrow screen", () => {
 });
 
 describe("side panels on a wide screen", () => {
+  beforeEach(wideScreen);
+
   it("marks the quote without covering the page", async () => {
     renderStudy();
 

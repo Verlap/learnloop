@@ -22,13 +22,13 @@ export function LogoutButton() {
   });
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-col items-start gap-1">
       {logout.isError && <p role="alert">{t("errors.unexpected")}</p>}
       <button
         type="button"
         disabled={logout.isPending}
         onClick={() => logout.mutate()}
-        className="underline"
+        className="min-h-11 px-1 text-[0.9375rem] underline-offset-4 hover:underline"
       >
         {t("logout")}
       </button>

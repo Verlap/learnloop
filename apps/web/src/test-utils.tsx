@@ -50,11 +50,14 @@ export function apiCall(fetchMock: ReturnType<typeof mockApi>, index = 0) {
   };
 }
 
-/** A screen where the side panels do not fit and open over the page. */
-export function narrowScreen() {
+/** On a narrow screen the side panels do not fit and open over the page. */
+export const narrowScreen = () => stubScreen(false);
+export const wideScreen = () => stubScreen(true);
+
+function stubScreen(matches: boolean) {
   vi.stubGlobal("matchMedia", (media: string) => ({
     media,
-    matches: false,
+    matches,
     addEventListener: () => {},
     removeEventListener: () => {},
   }));

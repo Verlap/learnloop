@@ -1,120 +1,78 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useState } from "react";
 
-import { getPathname, Link } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
-import { useDeleteMaterial, useMaterial } from "@/lib/materials/materials";
+import { useMaterial } from "@/lib/materials/materials";
 
 import { LoadError } from "./load-error";
 import { MaterialOverview } from "./material-overview";
-import { MaterialSummary } from "./material-summary";
-import { useSectionName } from "./section-link";
+import { MaterialPanel, type Shown } from "./material-panel";
+import { PanelButton, usePanels } from "./panels";
+import { type Place, ShowSectionContext } from "./section-link";
+import { TopBar } from "./shell";
+import { LINK } from "./styles";
 import { SummaryPanel } from "./summary-panel";
 
+const PAGE = "mx-auto flex w-full max-w-[44rem] flex-col gap-8 px-4 py-6 sm:px-8 sm:py-9";
+
+/** A study: what was generated in the middle and its material on the right. */
 export function MaterialDetail({ id }: { id: string }) {
   const t = useTranslations("Materials");
-  const sectionName = useSectionName();
+  const shell = useTranslations("Shell");
   const { data: material, error, refetch } = useMaterial(id);
+  const { open, show: showPanel } = usePanels();
+  const [shown, setShown] = useState<Shown>();
 
-  const back = (
-    <Link href="/materials" className="self-start underline">
-      {t("back")}
-    </Link>
+  const showSection = useCallback(
+    (place: Place) => {
+      setShown((previous) => ({ ...place, time: (previous?.time ?? 0) + 1 }));
+      showPanel("material");
+    },
+    [showPanel],
   );
 
   if (!material) {
-    if (!error) return <p role="status">{t("loading")}</p>;
     // 422: the address does not even have the form of an id.
-    if (error instanceof ApiError && [404, 422].includes(error.status)) {
-      return (
-        <>
-          {back}
-          <p>{t("notFound")}</p>
-        </>
-      );
-    }
-    return <LoadError onRetry={refetch} />;
-  }
-
-  return (
-    <>
-      {back}
-      <h1 className="text-3xl font-bold tracking-tight break-words">{material.title}</h1>
-      <MaterialSummary material={material} />
-      {material.truncated && <p>{t("truncated")}</p>}
-      <DeleteMaterial id={id} />
-      <MaterialOverview material={material} />
-      <SummaryPanel material={material} />
-      {material.sections.map((section) => (
-        <section
-          key={section.id}
-          id={`section-${section.id}`}
-          aria-labelledby={`heading-${section.id}`}
-          className="flex flex-col gap-2"
-        >
-          <h2 id={`heading-${section.id}`} className="text-lg font-semibold">
-            {sectionName(section)}
-          </h2>
-          <p className="break-words whitespace-pre-wrap">{section.text}</p>
-        </section>
-      ))}
-    </>
-  );
-}
-
-function DeleteMaterial({ id }: { id: string }) {
-  const t = useTranslations("Materials");
-  const locale = useLocale();
-  const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const remove = useDeleteMaterial(id, () =>
-    router.replace(getPathname({ href: "/materials", locale })),
-  );
-
-  // Keep the keyboard here, on the safe option.
-  useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-  }, [confirming]);
-
-  if (!confirming) {
+    const missing = error instanceof ApiError && [404, 422].includes(error.status);
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="self-start underline">
-        {t("delete")}
-      </button>
+      <>
+        <TopBar title="LearnLoop" wideFrom="md" />
+        <main className={PAGE}>
+          {!error && <p role="status">{t("loading")}</p>}
+          {missing && (
+            <>
+              <p>{t("notFound")}</p>
+              <Link href="/materials" className={`self-start ${LINK}`}>
+                {t("back")}
+              </Link>
+            </>
+          )}
+          {error && !missing && <LoadError onRetry={refetch} />}
+        </main>
+      </>
     );
   }
 
   return (
-    <div
-      role="group"
-      aria-labelledby="delete-question"
-      className="flex flex-col gap-3 rounded-md border border-red-700 p-4 dark:border-red-400"
-    >
-      <p id="delete-question">{t("deleteConfirm")}</p>
-      <div className="flex gap-4">
-        <button
-          type="button"
-          disabled={remove.isPending}
-          onClick={() => remove.mutate()}
-          className="font-medium text-red-700 underline dark:text-red-400"
-        >
-          {remove.isPending ? t("deleting") : t("deleteYes")}
-        </button>
-        <button
-          type="button"
-          ref={cancelRef}
-          disabled={remove.isPending}
-          onClick={() => setConfirming(false)}
-          className="underline"
-        >
-          {t("deleteNo")}
-        </button>
+    <ShowSectionContext value={showSection}>
+      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div inert={open === "material"} className="flex min-w-0 flex-col">
+          <TopBar title={material.title} wideFrom="xl">
+            <PanelButton name="material" label={shell("openMaterial")} />
+          </TopBar>
+          <main className="min-h-0 flex-1 overflow-y-auto motion-safe:scroll-smooth">
+            <div className={PAGE}>
+              <h1 className="text-3xl break-words sm:text-4xl">{material.title}</h1>
+              <MaterialOverview material={material} />
+              <SummaryPanel material={material} />
+            </div>
+          </main>
+        </div>
+        <MaterialPanel material={material} shown={shown} />
       </div>
-      {remove.isError && <p role="alert">{t("errors.unexpected")}</p>}
-    </div>
+    </ShowSectionContext>
   );
 }

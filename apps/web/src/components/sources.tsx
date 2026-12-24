@@ -18,10 +18,10 @@ export function Sources({ citations, sections, label }: Props) {
   const t = useTranslations("Study");
 
   return (
-    <ul className="flex flex-col gap-1 text-sm text-neutral-600 dark:text-neutral-400">
+    <ul className="flex flex-col gap-1.5 text-sm text-muted">
       {citations.map(({ section_id: id, quote }, index) => (
         <li key={index} className="break-words">
-          {label ?? t("source")}: <SectionLink id={id} sections={sections} /> <q>{quote}</q>
+          {label ?? t("source")}: <SectionLink id={id} quote={quote} sections={sections} /> <q>{quote}</q>
         </li>
       ))}
     </ul>

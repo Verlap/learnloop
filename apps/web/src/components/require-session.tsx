@@ -8,6 +8,8 @@ import { getPathname } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/session";
 
+import { SOFT_BUTTON } from "./styles";
+
 /**
  * Shows private pages only with a session. It is a convenience for people, not the protection of
  * the data: every private endpoint of the API checks the session itself.
@@ -31,7 +33,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 p-6">
         <p>{t("error")}</p>
-        <button type="button" onClick={() => session.refetch()} className="underline">
+        <button type="button" onClick={() => session.refetch()} className={SOFT_BUTTON}>
           {t("retry")}
         </button>
       </div>

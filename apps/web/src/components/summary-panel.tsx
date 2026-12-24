@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api/client";
 import {
@@ -16,39 +16,148 @@ import type { MaterialWithSections } from "@/lib/materials/materials";
 
 import { AiContent } from "./ai-content";
 import { GeneratedMarkdown } from "./generated-markdown";
+import { ReadingSheet } from "./reading-sheet";
 import { Sources } from "./sources";
+import { BUTTON, NOTE, RADIO, SOFT_BUTTON } from "./styles";
 
 type Sections = MaterialWithSections["sections"];
 
+/** The summaries of a study, one after another, and the ones that can still be added. */
 export function SummaryPanel({ material }: { material: MaterialWithSections }) {
   const t = useTranslations("Study");
-  const latest = material.generations.find((generation) => generation.kind === "summary");
-  const [chosen, setChosen] = useState<Style>();
-  const style = chosen ?? latest?.options.style ?? "brief";
   // Asked for in this visit; the others come with the material.
   const [requested, setRequested] = useState<Partial<Record<Style, string>>>({});
-
-  const request = useRequestSummary(material.id, (generation) =>
-    setRequested((previous) => ({ ...previous, [style]: generation.id })),
+  const request = useRequestSummary(material.id, ({ id, options }) =>
+    setRequested((previous) => ({ ...previous, [options.style]: id })),
   );
-  const id =
-    requested[style] ??
-    material.generations.find(({ kind, options }) => kind === "summary" && options.style === style)
-      ?.id;
-  const { data: generation, isError, refetch } = useGeneration(id);
 
-  function choose(next: Style) {
-    setChosen(next);
-    request.reset();
+  // The oldest first. A new version takes the place of the one before.
+  const ids = new Map<Style, string>();
+  for (const { kind, options, id } of material.generations.toReversed()) {
+    if (kind === "summary") ids.set(options.style, id);
+  }
+  for (const [style, id] of Object.entries(requested)) ids.set(style as Style, id);
+
+  const ask = (style: Style, regenerate = false) => request.mutate({ style, regenerate });
+  const missing = STYLES.filter((style) => !ids.has(style));
+  const error = request.isError && <RequestError error={request.error} />;
+
+  if (ids.size === 0) {
+    return (
+      <>
+        <FirstSummary pending={request.isPending} onAsk={ask} />
+        {error}
+      </>
+    );
   }
 
-  function button(label: string, regenerate: boolean) {
+  return (
+    <>
+      {[...ids].map(([style, id]) => (
+        <Summary
+          key={style}
+          id={id}
+          style={style}
+          sections={material.sections}
+          isNew={style in requested}
+          pending={request.isPending}
+          onAsk={(regenerate) => ask(style, regenerate)}
+        />
+      ))}
+      {error}
+      {missing.length > 0 && (
+        <section
+          aria-labelledby="add-summary"
+          className="flex flex-col gap-3 border-t border-divider pt-5"
+        >
+          <h2 id="add-summary" className="font-sans text-base">
+            {t("addTitle")}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {missing.map((style) => (
+              <button
+                key={style}
+                type="button"
+                disabled={request.isPending}
+                onClick={() => ask(style)}
+                className={SOFT_BUTTON}
+              >
+                {t(`names.${style}`)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+type FirstProps = { pending: boolean; onAsk: (style: Style) => void };
+
+/** The second step of a new study. */
+function FirstSummary({ pending, onAsk }: FirstProps) {
+  const t = useTranslations("Study");
+  const [style, setStyle] = useState<Style>("brief");
+
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-sm font-semibold text-muted">{t("step")}</p>
+      <fieldset disabled={pending} className="flex flex-col gap-2.5">
+        <legend className="mb-3 font-serif text-2xl font-semibold">{t("style")}</legend>
+        {STYLES.map((option) => (
+          <label
+            key={option}
+            className="flex min-h-14 cursor-pointer items-center gap-4 rounded-2xl bg-card px-4 py-3 ring-1 ring-line has-checked:ring-2 has-checked:ring-accent"
+          >
+            <input
+              type="radio"
+              name="style"
+              checked={option === style}
+              onChange={() => setStyle(option)}
+              className={RADIO}
+            />
+            {t(`styles.${option}`)}
+          </label>
+        ))}
+      </fieldset>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => onAsk(style)}
+        className={`self-start ${BUTTON}`}
+      >
+        {t("generate")}
+      </button>
+    </div>
+  );
+}
+
+type SummaryProps = {
+  id: string;
+  style: Style;
+  sections: Sections;
+  /** Asked for in this visit, so the page goes to it. */
+  isNew: boolean;
+  pending: boolean;
+  onAsk: (regenerate: boolean) => void;
+};
+
+function Summary({ id, style, sections, isNew, pending, onAsk }: SummaryProps) {
+  const t = useTranslations("Study");
+  const { data: generation, isError, refetch } = useGeneration(id);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (isNew) ref.current?.scrollIntoView?.({ block: "start" });
+  }, [isNew, id]);
+
+  function button(label: string, onClick: () => void) {
     return (
       <button
         type="button"
-        disabled={request.isPending}
-        onClick={() => request.mutate({ style, regenerate })}
-        className="self-start rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60"
+        disabled={pending}
+        onClick={onClick}
+        className={`self-start ${SOFT_BUTTON}`}
       >
         {label}
       </button>
@@ -56,58 +165,53 @@ export function SummaryPanel({ material }: { material: MaterialWithSections }) {
   }
 
   function result() {
-    if (id === undefined) return button(t("generate"), false);
     if (!generation) {
       return isError ? (
-        <div role="alert" className="flex flex-col items-start gap-2">
+        <div role="alert" className="flex flex-col items-start gap-3">
           <p>{t("loadError")}</p>
-          <button type="button" onClick={() => refetch()} className="underline">
-            {t("retry")}
-          </button>
+          {button(t("retry"), () => refetch())}
         </div>
       ) : (
         <p role="status">{t("loading")}</p>
       );
     }
-    if (generation.status === "pending") return <p role="status">{t("generating")}</p>;
+    if (generation.status === "pending") {
+      return (
+        <div className="flex flex-wrap items-center gap-5">
+          <ReadingSheet />
+          <p role="status" className="min-w-48 flex-1 text-lg">
+            {t("generating")}
+          </p>
+        </div>
+      );
+    }
     if (generation.status === "failed") {
       return (
         <>
           <p role="alert">{t("failed")}</p>
-          {button(t("retry"), false)}
+          {button(t("retry"), () => onAsk(false))}
         </>
       );
     }
     return (
       <>
-        <SummaryContent content={generation.content} sections={material.sections} />
-        {button(t("regenerate"), true)}
+        <SummaryContent content={generation.content} sections={sections} />
+        {button(t("regenerate"), () => onAsk(true))}
       </>
     );
   }
 
   return (
-    <section aria-labelledby="summary" className="flex flex-col gap-4">
-      <h2 id="summary" className="text-xl font-semibold">
-        {t("summary")}
+    <article
+      ref={ref}
+      aria-labelledby={`summary-${style}`}
+      className="flex scroll-mt-4 animate-appear flex-col gap-5 rounded-2xl bg-card p-4 sm:p-6"
+    >
+      <h2 id={`summary-${style}`} className="text-2xl">
+        {t(`titles.${style}`)}
       </h2>
-      <fieldset disabled={request.isPending} className="flex flex-col gap-1">
-        <legend className="mb-1 font-medium">{t("style")}</legend>
-        {STYLES.map((option) => (
-          <label key={option} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="style"
-              checked={option === style}
-              onChange={() => choose(option)}
-            />
-            {t(`styles.${option}`)}
-          </label>
-        ))}
-      </fieldset>
-      {request.isError && <RequestError error={request.error} />}
       {result()}
-    </section>
+    </article>
   );
 }
 
@@ -126,7 +230,7 @@ function RequestError({ error }: { error: Error }) {
       : t("limitHours", { hours: Math.ceil(minutes / 60) });
   }
 
-  return <p role="alert">{message()}</p>;
+  return <p role="alert" className={NOTE}>{message()}</p>;
 }
 
 type ContentProps = { content: GenerationDetail["content"]; sections: Sections };
@@ -148,14 +252,13 @@ function SummaryContent({ content, sections }: ContentProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">{t("disclaimer")}</p>
       {content.missing_topics.length > 0 && (
-        <p className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
+        <p className={NOTE}>
           {t("missingTopics", { topics: format.list(content.missing_topics) })}
         </p>
       )}
       {content.missing_points.length > 0 && (
-        <div className="rounded-md border border-amber-700 px-3 py-2 text-sm dark:border-amber-400">
+        <div className={NOTE}>
           <p>{t("missingPoints")}</p>
           <ul className="list-disc pl-5">
             {content.missing_points.map(({ topic, points }, index) => (
@@ -168,7 +271,7 @@ function SummaryContent({ content, sections }: ContentProps) {
       )}
       {topics.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-lg font-semibold">{t("kinds.topic")}</h3>
+          <h3 className="text-xl">{t("kinds.topic")}</h3>
           <ul className="flex flex-col gap-4">
             {topics.map((id) => (
               <TopicParts
@@ -183,13 +286,13 @@ function SummaryContent({ content, sections }: ContentProps) {
       )}
       {kinds.map((kind) => (
         <div key={kind} className="flex flex-col gap-3">
-          <h3 className="text-lg font-semibold">{t(`kinds.${kind}`)}</h3>
+          <h3 className="text-xl">{t(`kinds.${kind}`)}</h3>
           <ul className="flex flex-col gap-4">
             {others
               .filter((block) => block.kind === kind)
               .map((block, index) => (
                 <li key={index} className="flex flex-col gap-1">
-                  {block.heading && <h4 className="font-semibold">{block.heading}</h4>}
+                  {block.heading && <h4 className="text-lg">{block.heading}</h4>}
                   <Block block={block} sections={sections} terms={terms} />
                 </li>
               ))}
@@ -211,7 +314,7 @@ function TopicParts({ blocks, sections, terms }: PartsProps) {
 
   return (
     <li className="flex flex-col gap-3">
-      <h4 className="font-semibold">{parts[0].heading}</h4>
+      <h4 className="text-lg">{parts[0].heading}</h4>
       {parts.map((block, index) => (
         <div key={index} className="flex flex-col gap-1">
           <Block block={block} sections={sections} terms={terms} />
@@ -257,7 +360,7 @@ function Dictionary({ terms, sections }: { terms: SummaryBlock[]; sections: Sect
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-lg font-semibold">{t("dictionary")}</h3>
+      <h3 className="text-xl">{t("dictionary")}</h3>
       <AiContent label={t("aiTermLabel")} notice={t("aiTermNotice")}>
         <dl className="flex flex-col gap-3">
           {terms.map((term) => (

@@ -12,6 +12,7 @@ import type { User } from "@/lib/auth/session";
 import { useEnter } from "@/lib/auth/use-enter";
 
 import { AuthForm, type FieldErrors } from "./auth-form";
+import { LINK } from "./styles";
 import { TextField } from "./text-field";
 
 type LoginRequest = components["schemas"]["LoginRequest"];
@@ -77,7 +78,7 @@ export function LoginForm() {
       </AuthForm>
       <p>
         {t("noAccount")}{" "}
-        <Link href={{ pathname: "/register", query }} className="underline">
+        <Link href={{ pathname: "/register", query }} className={LINK}>
           {t("registerSubmit")}
         </Link>
       </p>
