@@ -1,4 +1,4 @@
-"""The simple summary explains its difficult words apart, and says which explanations are its own."""
+"""The simple summary explains its difficult words, and says which explanations are its own."""
 
 from typing import Any
 

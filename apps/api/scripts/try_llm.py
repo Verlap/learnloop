@@ -15,7 +15,15 @@ from typing import get_args
 
 from pydantic import BaseModel
 
-from app.content import Material, Style, make_outline, make_summary, plan, uncovered_sections
+from app.content import (
+    EXTRA_KINDS,
+    Material,
+    Style,
+    make_outline,
+    make_summary,
+    plan,
+    uncovered_sections,
+)
 from app.extraction import extract_file
 from app.gemini import GeminiModel
 from app.llm import LanguageModel, ModelError
@@ -92,7 +100,9 @@ def main() -> int:
             print(f"[{block.kind}] {block.heading or ''}\n{block.body}")
             for citation in block.citations:
                 print(f"    «{citation.quote}» (section {citation.section})")
-        missing = set(range(1, len(titles) + 1)) - {block.topic for block in blocks}
+        missing = set(range(1, len(titles) + 1)) - {
+            block.topic for block in blocks if block.kind not in EXTRA_KINDS
+        }
         for number, topic in enumerate(topics, start=1):
             covered = {n for block in blocks if block.topic == number for n in block.points}
             lost = [point.title for n, point in enumerate(topic.points) if n not in covered]

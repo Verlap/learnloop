@@ -6,6 +6,7 @@ a review (see `app/review.py`) removes the sentences that add something to the m
 """
 
 import logging
+import re
 import secrets
 import unicodedata
 from collections.abc import Callable, Collection, Sequence
@@ -17,12 +18,23 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.llm import LanguageModel, ModelError
-from app.review import EXAMPLE_INSTRUCTIONS, INSTRUCTIONS, Draft, ask_review
+from app.review import (
+    CLAIM_INSTRUCTIONS,
+    EXAMPLE_INSTRUCTIONS,
+    INSTRUCTIONS,
+    TERM_INSTRUCTIONS,
+    Checked,
+    Draft,
+    TermVerdict,
+    ask_review,
+)
 
 logger = logging.getLogger(__name__)
 
 Style = Literal["brief", "detailed", "simple", "study_guide"]
-BlockKind = Literal["idea", "topic", "example", "ai_example", "concept", "question"]
+BlockKind = Literal["idea", "topic", "example", "ai_example", "term", "concept", "question"]
+# They go with the summary, but they are not what it says about its topics.
+EXTRA_KINDS = ("ai_example", "term")
 
 ATTEMPTS = 2
 # A busy service is not a bad answer, and long materials need many calls in a row.
@@ -97,6 +109,15 @@ class AiExample(BaseModel):
     text: str
 
 
+class Term(BaseModel):
+    topic: int = Field(description="Number of the topic in whose text it appears")
+    term: str = Field(description="The word or words, exactly as they are written in the text")
+    explanation: str = Field(description="What it means, in one or two sentences of plain words")
+    citations: list[Citation] = Field(
+        default=[], description="Only when the material says all of the explanation"
+    )
+
+
 class Note(BaseModel):
     topic: int = Field(description="Number of the topic it belongs to")
     title: str = Field(description="One thing that the material explains, in a few words")
@@ -141,7 +162,8 @@ class Question(NotedItem):
 class Block:
     """A piece of a summary, the same for every style. `heading` and `body` are never blank.
 
-    All of them come from the material and quote it, except `ai_example`, which has no citations.
+    All of them come from the material and quote it, except `ai_example`, which has no citations,
+    and `term`, which only has them when the material explains it.
     """
 
     kind: BlockKind
@@ -210,15 +232,27 @@ class DetailedSummary(WithNotes):
         return _blocks("topic", self.topics, title)
 
 
+def _require_terms(schema: dict[str, Any]) -> None:
+    schema["required"] = [*schema.get("required", []), "terms"]
+
+
 class SimpleSummary(BaseModel):
+    # The model has to give the terms, even if there are none.
+    model_config = ConfigDict(json_schema_extra=_require_terms)
+
     topics: list[TextItem]
     example: TextItem | None = Field(description="null when the material has no example")
     ai_example: AiExample | None = Field(
         default=None, description="Only when `example` is null: one made up by you"
     )
+    terms: list[Term] = Field(default=[], description="The difficult words of all the texts")
 
     def blocks(self, title: Titles) -> list[Block]:
         blocks = _blocks("topic", self.topics, title)
+        blocks += [
+            Block("term", term.topic, term.term.strip(), term.explanation, term.citations)
+            for term in self.terms
+        ]
         if self.example:
             return blocks + _blocks("example", [self.example], None)
         if self.ai_example:
@@ -343,16 +377,26 @@ _STYLES: dict[Style, tuple[type[Summary], str]] = {
     ),
     "simple": (
         SimpleSummary,
-        "Task: a summary for someone who knows nothing about the subject. `topics`: one short part "
-        "for each topic, in plain words, explaining each technical term with what the material "
-        "says. `example`: a concrete case that the material itself gives to illustrate an idea, "
+        "Task: a summary for someone who knows nothing about the subject. `topics`: a single part "
+        "for each topic, with its main idea in two to four short sentences. Write as if you were "
+        "explaining it aloud to a person who has never studied this: everyday words, what it is "
+        "for and why it matters, according to the material. Do not copy its sentences or list "
+        "everything it says; the details are for other summaries. Leave out a technical word when "
+        "a common one says the same, and never use one to explain another. `terms`: every "
+        "technical or uncommon word that is left in your texts, exactly as you wrote it, with "
+        "what it means in one or two sentences that anyone can understand, better with a "
+        "comparison from daily life than with more technical words. Mentioning a word is not "
+        "explaining it. When the material explains it, use that and cite it; when it does not, "
+        "explain it yourself, without citations. "
+        "`example`: a concrete case that the material itself gives to illustrate an idea, "
         "such as a particular plant, person, place or situation. A definition, a rule or a general "
         "fact is not an example, and neither is repeating a topic. Many materials have none: then "
         "answer null, and never pass one of yours as one of the material. `ai_example`: only when "
         "`example` is null, an example made up by you, in one to three sentences: an everyday "
-        "situation that illustrates one idea of the material. This is the only place where you can "
-        "write something that is not in the material. It must agree with it, use only the concepts "
-        "it explains, and avoid real names, dates, figures and studies.",
+        "situation that illustrates one idea of the material. It must agree with the material, use "
+        "only the concepts it explains, and avoid real names, dates, figures and studies. `terms` "
+        "and `ai_example` are the only places where you can write something that is not in the "
+        "material.",
     ),
     "study_guide": (
         StudyGuide,
@@ -394,14 +438,25 @@ class Material:
 
     def supports(self, citations: Sequence[Citation]) -> bool:
         """Whether there are citations and all of them are in the section they say."""
-        return bool(citations) and all(self._contains(citation) for citation in citations)
+        problems = [self._problem(citation) for citation in citations]
+        for citation, problem in zip(citations, problems, strict=True):
+            if problem:
+                # Never the quote: it can be part of the material.
+                logger.warning("Bad quote of section %s: %s", citation.section, problem)
+        return bool(citations) and not any(problems)
 
-    def _contains(self, citation: Citation) -> bool:
+    def _problem(self, citation: Citation) -> str | None:
         if not self.has_section(citation.section):
-            return False
+            return "the section does not exist"
         section = self._normalized[citation.section - 1]
         quote = _normalize(citation.quote)
-        return len(quote) >= min(MIN_QUOTE_CHARS, len(section)) and quote in section
+        if len(quote) < min(MIN_QUOTE_CHARS, len(section)):
+            return "it is too short"
+        if quote in section:
+            return None
+        if any(quote in other for other in self._normalized):
+            return "it is in another section"
+        return "it is not in the material"
 
     def delimited(self, tag: str, only: Collection[int] | None = None) -> str:
         sections = "\n".join(
@@ -469,7 +524,7 @@ def make_outline(model: LanguageModel, material: Material) -> Outline:
             # The first list is still good, and the sections without a topic are pointed out.
             logger.warning("Without a second look at the topics: %s", exc)
     main_idea = outline.main_idea
-    [text], _ = _review(model, material, None, [(None, main_idea.text)], None)
+    [text], _ = _review(model, material, None, [Block("idea", 0, None, main_idea.text, [])])
     # Its quote is less elegant, but it is always what the material says.
     outline.main_idea = main_idea.model_copy(update={"text": text or main_idea.citations[0].quote})
     return outline
@@ -620,10 +675,24 @@ def make_summary(
     # One example is enough, and one of the material is better.
     has_own = any(block.kind == "example" for block in blocks)
     made_up = [block for block in blocks if block.kind == "ai_example"][: 0 if has_own else 1]
+    # Two parts can explain the same word.
+    terms = {_normalize(b.heading or ""): b for b in reversed(blocks) if b.kind == "term"}
     return Written(
-        [block for block in blocks if block.kind != "ai_example"] + made_up,
+        [block for block in blocks if block.kind not in EXTRA_KINDS]
+        + made_up
+        + list(reversed(terms.values())),
         [note for part in written for note in part.missing],
     )
+
+
+@dataclass(frozen=True)
+class _Claim:
+    """That a block explains a point of its topic or a note of its part."""
+
+    block: int
+    kind: Literal["point", "note"]
+    number: int
+    title: str
 
 
 def _make_part(
@@ -636,26 +705,74 @@ def _make_part(
     rejected: list[str] = []
     for _ in range(ATTEMPTS):
         blocks, notes = _draft_part(model, material, topics, numbers, style, rejected)
-        own = [block for block in blocks if block.kind != "ai_example"]
+        own = [block for block in blocks if block.kind not in EXTRA_KINDS]
         made_up = next((block for block in blocks if block.kind == "ai_example"), None)
+        terms = [block for block in blocks if block.kind == "term"]
+        claims: list[_Claim] = []
+        for index, block in enumerate(own):
+            own_points = topics[block.topic - 1].points
+            claims += [_Claim(index, "point", n, own_points[n].title) for n in block.points]
+            claims += [
+                _Claim(index, "note", n, note.title)
+                for n, note in enumerate(notes)
+                if note and n in block.notes
+            ]
 
-        texts, shows_example = _review(
+        texts, checked = _review(
             model,
             material,
             _sections_of(topics, numbers),
-            [(block.heading, block.body) for block in own],
+            own,
             made_up.body if made_up else None,
+            claims,
+            terms,
         )
-        kept = [replace(block, body=text) for block, text in zip(own, texts, strict=True) if text]
+        explained = {
+            (claim.block, claim.kind, claim.number)
+            for number, claim in enumerate(claims, start=1)
+            if number in checked.explained
+        }
+        kept = [
+            replace(
+                block,
+                body=text,
+                points=[n for n in block.points if (index, "point", n) in explained],
+                notes=[n for n in block.notes if (index, "note", n) in explained],
+            )
+            for index, (block, text) in enumerate(zip(own, texts, strict=True))
+            if text
+        ]
         if _is_enough(len(kept), len(own)):
-            explained = {number for block in kept for number in block.notes}
+            noted = {number for block in kept for number in block.notes}
             return Written(
-                [*kept, made_up] if made_up and shows_example else kept,
-                [note for number, note in enumerate(notes) if note and number not in explained],
+                [
+                    *kept,
+                    *([made_up] if made_up and checked.shows_example else []),
+                    *_checked_terms(terms, checked.terms, kept),
+                ],
+                [note for number, note in enumerate(notes) if note and number not in noted],
             )
         rejected = [block.body for block, text in zip(own, texts, strict=True) if not text]
         logger.warning("Writing it again: only %s of %s parts had support", len(kept), len(own))
     raise ModelError("The review found too little support in the material")
+
+
+def _checked_terms(
+    terms: Sequence[Block], verdicts: dict[int, TermVerdict], kept: Sequence[Block]
+) -> list[Block]:
+    """The ones that are right and still appear in the text. Without quotes, they are the AI's."""
+    text = "\n".join(block.body for block in kept)
+    return [
+        term if verdict.in_material else replace(term, citations=[])
+        for number, term in enumerate(terms, start=1)
+        if (verdict := verdicts.get(number)) and verdict.correct and _has_word(text, term.heading)
+    ]
+
+
+def _has_word(text: str, word: str | None) -> bool:
+    return bool(word) and bool(
+        re.search(rf"(?<!\w){re.escape(word or '')}(?!\w)", text, re.IGNORECASE)
+    )
 
 
 def _sections_of(topics: Sequence[Topic], numbers: Sequence[int]) -> set[int]:
@@ -734,15 +851,20 @@ def _draft_part(
             else []
         )
         blocks = answer.blocks(title)
-        own = [block for block in blocks if block.kind != "ai_example"]
+        own = [block for block in blocks if block.kind not in EXTRA_KINDS]
         supported = [
             with_real_claims(block, notes)
             for block in own
             if is_complete(block) and material.supports(block.citations)
         ]
-        made_up = [block for block in blocks if block.kind == "ai_example" and is_complete(block)]
-        if len(supported) > sum(block.kind != "ai_example" for block in best[0]):
-            best = supported + made_up, notes
+        # Without real quotes, the explanation of a term is still useful, but it is the AI's.
+        extras = [
+            block if material.supports(block.citations) else replace(block, citations=[])
+            for block in blocks
+            if block.kind in EXTRA_KINDS and is_complete(block)
+        ]
+        if len(supported) > sum(block.kind not in EXTRA_KINDS for block in best[0]):
+            best = supported + extras, notes
         _require_enough(len(supported), len(own))
 
     try:
@@ -760,31 +882,57 @@ def _review(
     model: LanguageModel,
     material: Material,
     only: Collection[int] | None,
-    texts: Sequence[tuple[str | None, str]],
-    example: str | None,
-) -> tuple[list[str], bool]:
+    blocks: Sequence[Block],
+    example: str | None = None,
+    claims: Sequence[_Claim] = (),
+    terms: Sequence[Block] = (),
+) -> tuple[list[str], Checked]:
     """The texts without the sentences that the material does not support (blank when none is left),
-    and whether the example can be shown. Each text comes with its heading, if it has one."""
-    drafts = [Draft(text) for _, text in texts]
+    and what the review says of the rest."""
+    drafts = [Draft(block.body) for block in blocks]
     sentences = [sentence for draft in drafts for sentence in draft.sentences]
 
-    def attempt() -> tuple[list[bool], bool]:
+    def attempt() -> Checked:
         material_tag, statements_tag = _new_tag("material"), _new_tag("statements")
         numbers = count(1)
         parts = []
-        for (heading, _), draft in zip(texts, drafts, strict=True):
+        ranges = []
+        for block, draft in zip(blocks, drafts, strict=True):
+            own = [next(numbers) for _ in draft.sentences]
+            ranges.append(f"{own[0]}-{own[-1]}" if own else "")
             lines = [
-                f'<statement number="{next(numbers)}">{sentence}</statement>'
-                for sentence in draft.sentences
+                f'<statement number="{number}">{sentence}</statement>'
+                for number, sentence in zip(own, draft.sentences, strict=True)
             ]
-            if heading:
-                lines = ["<part>", f"<about>{heading}</about>", *lines, "</part>"]
+            if block.heading:
+                lines = ["<part>", f"<about>{block.heading}</about>", *lines, "</part>"]
             parts += lines
         numbered = "\n".join(parts)
         instructions = _MATERIAL.format(material=material_tag) + INSTRUCTIONS.format(
             statements=statements_tag
         )
         content = f"{material.delimited(material_tag, only)}\n{_delimit(statements_tag, numbered)}"
+        if claims:
+            claims_tag = _new_tag("claims")
+            instructions += CLAIM_INSTRUCTIONS.format(claims=claims_tag)
+            content += "\n" + _delimit(
+                claims_tag,
+                "\n".join(
+                    f'<claim number="{number}" statements="{ranges[claim.block]}">'
+                    f"{claim.title}</claim>"
+                    for number, claim in enumerate(claims, start=1)
+                ),
+            )
+        if terms:
+            terms_tag = _new_tag("terms")
+            instructions += TERM_INSTRUCTIONS.format(terms=terms_tag)
+            content += "\n" + _delimit(
+                terms_tag,
+                "\n".join(
+                    f'<term number="{number}">\n<word>{term.heading}</word>\n{term.body}\n</term>'
+                    for number, term in enumerate(terms, start=1)
+                ),
+            )
         if example is not None:
             example_tag = _new_tag("example")
             instructions += EXAMPLE_INSTRUCTIONS.format(example=example_tag)
@@ -793,10 +941,10 @@ def _review(
             model, instructions=instructions, content=content, statements=len(sentences)
         )
 
-    supported, shows_example = _with_retry(attempt)
-    verdicts = iter(supported)
+    checked = _with_retry(attempt)
+    verdicts = iter(checked.statements)
     kept = [draft.keeping([next(verdicts) for _ in draft.sentences]) for draft in drafts]
-    return kept, shows_example
+    return kept, checked
 
 
 def _is_enough(supported: int, total: int) -> bool:

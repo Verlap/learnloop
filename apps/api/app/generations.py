@@ -5,8 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from sqlalchemy import select
 
+from app.content import EXTRA_KINDS, Style, estimate_calls
 from app.content import Material as MaterialText
-from app.content import Style, estimate_calls
 from app.db import Db
 from app.errors import INVALID_INPUT_RESPONSE, ApiError, ErrorResponse
 from app.generation_schemas import (
@@ -130,7 +130,7 @@ def _covered(
     """Each topic with the points that were explained, or None if it is missing as a whole."""
     points: dict[str, set[int]] = {}
     for block in blocks:
-        if block["kind"] != "ai_example":
+        if block["kind"] not in EXTRA_KINDS:
             points.setdefault(block["topic_id"], set()).update(block.get("points", []))
     return [(topic, points.get(str(topic.id))) for topic in material.topics]
 
