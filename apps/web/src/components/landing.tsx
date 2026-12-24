@@ -48,7 +48,7 @@ function Art() {
       />
       <g transform="translate(262 266) rotate(3 130 90)">
         <rect width="272" height="180" rx="18" fill="var(--color-card)" />
-        <text x="26" y="48" fontSize="21" fontWeight="600" className="fill-foreground font-serif">
+        <text x="26" y="48" fontSize="17" fontWeight="600" className="fill-foreground font-serif">
           {t("artTitle")}
         </text>
         <g transform="translate(26 72)">{[line(0, 210), line(24, 180)]}</g>

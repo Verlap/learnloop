@@ -81,6 +81,10 @@ const PLACE = {
   },
 };
 
+// Visible at once when it opens, or it could not have the focus. Only closing waits for the slide.
+const OPEN = "visible transition-[translate]";
+const CLOSED = "invisible transition-[translate,visibility]";
+
 type Props = { name: PanelName; label: string; closeLabel: string; children: ReactNode };
 
 /** A side of the page. Where it does not fit, it opens over the rest and Escape closes it. */
@@ -110,18 +114,21 @@ export function Panel({ name, label, closeLabel, children }: Props) {
         aria-label={label}
         // Behind the other panel, when that one is open.
         inert={open !== null && !isOpen}
-        className={`fixed inset-y-0 z-30 flex min-w-0 flex-col overflow-y-auto transition-[translate,visibility] duration-300 motion-safe:scroll-smooth ${place.base} ${isOpen ? "visible" : `invisible ${place.hidden}`}`}
+        className={`fixed inset-y-0 z-30 flex min-w-0 flex-col duration-300 ${place.base} ${isOpen ? OPEN : `${CLOSED} ${place.hidden}`}`}
       >
         <button
           type="button"
           ref={closeRef}
           aria-label={closeLabel}
           onClick={close}
-          className={`${ICON_BUTTON} absolute top-3 right-3 z-10 ${place.close}`}
+          className={`${ICON_BUTTON} absolute top-3 right-3 z-10 bg-inherit ${place.close}`}
         >
           <Icon name="close" />
         </button>
-        {children}
+        {/* Only this moves, so that the button to close is always there. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto motion-safe:scroll-smooth">
+          {children}
+        </div>
       </Tag>
       {isOpen && (
         // For the mouse: the keyboard has Escape and the button to close.

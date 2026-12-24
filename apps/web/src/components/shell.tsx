@@ -66,12 +66,12 @@ export function TopBar({ title, wideFrom, children }: TopBarProps) {
   const t = useTranslations("Shell");
 
   return (
-    <div
+    <header
       className={`flex flex-none items-center gap-2 border-b border-divider px-3 py-1.5 ${wideFrom === "md" ? "md:hidden" : "xl:hidden"}`}
     >
       <PanelButton name="studies" label={t("openStudies")} />
       <p className="min-w-0 flex-1 truncate text-center font-semibold">{title}</p>
       {children ?? <span className="size-11" />}
-    </div>
+    </header>
   );
 }

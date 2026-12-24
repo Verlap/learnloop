@@ -139,7 +139,7 @@
     "inMaterial": "In your material",
     "step": "Step 2 of 2: what to generate",
     "percent": "{percent}%",
-    "resetsHours": "Resets in {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
+    "resetsHours": "Resets in {hours, plural, one {# hour} other {# hours}}{minutes, plural, =0 {} one { # minute} other { # minutes}}",
     "resetsMinutes": "Resets in {minutes, plural, one {# minute} other {# minutes}}",
     "addTitle": "Add another summary",
     "names": {
