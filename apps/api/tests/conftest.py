@@ -11,6 +11,7 @@ from sqlalchemy import Engine, make_url, text
 
 from app.db import create_db_engine
 from app.main import create_app
+from tests.fake_model import FakeModel
 
 # A database of its own: tests empty the tables, so they must never share the development one.
 TEST_DATABASE_URL = os.environ.get(
@@ -80,7 +81,14 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def client(env: dict[str, str], database: Engine, clock: FakeClock) -> Iterator[TestClient]:
+def model() -> FakeModel:
+    return FakeModel()
+
+
+@pytest.fixture
+def client(
+    env: dict[str, str], database: Engine, clock: FakeClock, model: FakeModel
+) -> Iterator[TestClient]:
     """A client over HTTPS (the session cookie is Secure) that starts with empty tables."""
     with database.begin() as connection:
         tables = connection.scalars(
@@ -91,5 +99,6 @@ def client(env: dict[str, str], database: Engine, clock: FakeClock) -> Iterator[
         ).all()
         if tables:
             connection.execute(text(f"TRUNCATE {', '.join(tables)} CASCADE"))
-    with TestClient(create_app(clock=clock), base_url="https://testserver") as test_client:
+    app = create_app(clock=clock, model=model)
+    with TestClient(app, base_url="https://testserver") as test_client:
         yield test_client

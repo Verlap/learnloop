@@ -2,7 +2,7 @@ API := apps/api
 WEB := apps/web
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down db migrate test test-api test-web lint typecheck openapi check-openapi check
+.PHONY: help install up down db migrate test test-api test-web test-llm lint typecheck openapi check-openapi check
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -31,12 +31,15 @@ test-api: ## Run the API tests (needs the database)
 test-web: ## Run the web tests
 	cd $(WEB) && bun run test
 
+test-llm: ## Try the prompts with the real Gemini, by hand (uses quota; needs .env)
+	cd $(API) && uv run --env-file ../../.env python -m scripts.try_llm "$(SAMPLE)" $(STYLE)
+
 lint: ## Lint and check formatting
 	cd $(API) && uv run ruff check . && uv run ruff format --check .
 	cd $(WEB) && bun run lint
 
 typecheck: ## Check types
-	cd $(API) && uv run mypy app tests
+	cd $(API) && uv run mypy app tests scripts
 	cd $(WEB) && bun run typecheck
 
 openapi: ## Regenerate openapi.json and the web's API types

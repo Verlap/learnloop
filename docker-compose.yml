@@ -23,6 +23,9 @@ services:
       DATABASE_URL: postgresql+psycopg://learnloop:learnloop@db:5432/learnloop
       JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-not-set-in-local-development}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      AI_CALLS_PER_USER: ${AI_CALLS_PER_USER:-60}
+      AI_CALLS_TOTAL: ${AI_CALLS_TOTAL:-300}
     ports:
       - "8000:8000"
     depends_on:

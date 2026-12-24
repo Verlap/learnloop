@@ -91,5 +91,49 @@
       "noText": "We found no text. The file may be empty, scanned or protected with a password.",
       "unexpected": "Something went wrong. Try again."
     }
+  },
+  "Study": {
+    "mainIdea": "What it is about",
+    "topics": "Topics",
+    "uncovered": "These parts of the material did not fit in any topic and will not be used to generate content:",
+    "summary": "Summary",
+    "style": "Which summary do you want?",
+    "styles": {
+      "brief": "Brief: the main ideas",
+      "detailed": "Detailed: a part for each topic",
+      "simple": "Simple: for people new to the topic",
+      "study_guide": "Study guide: concepts and questions"
+    },
+    "generate": "Generate summary",
+    "regenerate": "Generate another version",
+    "generating": "Generating… It can take a couple of minutes.",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "failed": "We could not generate a summary that is faithful to the material.",
+    "loadError": "We could not load the summary.",
+    "limitHours": "You reached your daily limit of AI use. You can generate this in {hours, plural, one {# hour} other {# hours}}.",
+    "limitMinutes": "You reached your daily limit of AI use. You can generate this in {minutes, plural, one {# minute} other {# minutes}}.",
+    "unexpected": "Something went wrong. Try again.",
+    "missingTopics": "This summary leaves out these topics of the material: {topics}.",
+    "source": "Source",
+    "kinds": {
+      "idea": "Main ideas",
+      "topic": "Topics",
+      "example": "Example",
+      "concept": "Concepts",
+      "question": "Review questions",
+      "ai_example": "Additional example",
+      "term": "Difficult words"
+    },
+    "disclaimer": "Generated with AI from your material. Check what matters in the source.",
+    "aiLabel": "Example created by AI",
+    "aiNotice": "Generated content: this example is not in your material and may have mistakes.",
+    "limitDemo": "The demo reached its limit of AI use for today. Come back tomorrow.",
+    "missingPoints": "This summary leaves out these key points of the material:",
+    "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours",
+    "dictionary": "Dictionary",
+    "aiTermLabel": "Explanation created by AI",
+    "aiTermNotice": "Generated content: the AI wrote these explanations in its own words and they may have mistakes.",
+    "inMaterial": "In your material"
   }
 }

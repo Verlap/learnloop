@@ -444,6 +444,193 @@
           }
         }
       }
+    },
+    "/materials/{material_id}/generations": {
+      "post": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Create Generation",
+        "operationId": "create_generation_materials__material_id__generations_post",
+        "parameters": [
+          {
+            "name": "material_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Material Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or belongs to someone else",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or it has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "It already existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED or DEMO_LIMIT_REACHED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/generations/{generation_id}": {
+      "get": {
+        "tags": [
+          "generations"
+        ],
+        "summary": "Get Generation",
+        "operationId": "get_generation_generations__generation_id__get",
+        "parameters": [
+          {
+            "name": "generation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Generation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist or belongs to someone else",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or it has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "summary": "Get Usage",
+        "operationId": "get_usage_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session, or it has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -477,6 +664,156 @@
         ],
         "title": "ErrorResponse",
         "description": "Body of every error response: `{ code, message, retryAfter? }`."
+      },
+      "GenerationDetailResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "kind": {
+            "type": "string",
+            "const": "summary",
+            "title": "Kind"
+          },
+          "options": {
+            "$ref": "#/components/schemas/SummaryOptions"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "material_id",
+          "kind",
+          "options",
+          "status",
+          "error_code",
+          "created_at",
+          "content"
+        ],
+        "title": "GenerationDetailResponse"
+      },
+      "GenerationInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "summary",
+            "title": "Kind"
+          },
+          "options": {
+            "$ref": "#/components/schemas/SummaryOptions"
+          },
+          "regenerate": {
+            "type": "boolean",
+            "title": "Regenerate",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "options"
+        ],
+        "title": "GenerationInput"
+      },
+      "GenerationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "material_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Material Id"
+          },
+          "kind": {
+            "type": "string",
+            "const": "summary",
+            "title": "Kind"
+          },
+          "options": {
+            "$ref": "#/components/schemas/SummaryOptions"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "material_id",
+          "kind",
+          "options",
+          "status",
+          "error_code",
+          "created_at"
+        ],
+        "title": "GenerationResponse"
       },
       "HealthResponse": {
         "properties": {
@@ -552,6 +889,38 @@
             },
             "type": "array",
             "title": "Sections"
+          },
+          "main_idea": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TextWithCitations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicResponse"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "uncovered_section_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Uncovered Section Ids"
+          },
+          "generations": {
+            "items": {
+              "$ref": "#/components/schemas/GenerationResponse"
+            },
+            "type": "array",
+            "title": "Generations"
           }
         },
         "type": "object",
@@ -562,7 +931,11 @@
           "chars",
           "truncated",
           "created_at",
-          "sections"
+          "sections",
+          "main_idea",
+          "topics",
+          "uncovered_section_ids",
+          "generations"
         ],
         "title": "MaterialDetailResponse"
       },
@@ -611,6 +984,27 @@
           "created_at"
         ],
         "title": "MaterialResponse"
+      },
+      "MissingPoints": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "points"
+        ],
+        "title": "MissingPoints"
       },
       "RegisterRequest": {
         "properties": {
@@ -675,6 +1069,204 @@
           "text"
         ],
         "title": "SectionResponse"
+      },
+      "SourceCitation": {
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Section Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "section_id",
+          "quote"
+        ],
+        "title": "SourceCitation"
+      },
+      "SummaryBlock": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "topic",
+              "example",
+              "ai_example",
+              "term",
+              "concept",
+              "question"
+            ],
+            "title": "Kind"
+          },
+          "topic_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topic Id"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "body_md": {
+            "type": "string",
+            "title": "Body Md"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "topic_id",
+          "heading",
+          "body_md",
+          "citations"
+        ],
+        "title": "SummaryBlock"
+      },
+      "SummaryContent": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryBlock"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "missing_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Topics"
+          },
+          "missing_points": {
+            "items": {
+              "$ref": "#/components/schemas/MissingPoints"
+            },
+            "type": "array",
+            "title": "Missing Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocks",
+          "missing_topics",
+          "missing_points"
+        ],
+        "title": "SummaryContent"
+      },
+      "SummaryOptions": {
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "brief",
+              "detailed",
+              "simple",
+              "study_guide"
+            ],
+            "title": "Style"
+          }
+        },
+        "type": "object",
+        "required": [
+          "style"
+        ],
+        "title": "SummaryOptions"
+      },
+      "TextWithCitations": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "citations"
+        ],
+        "title": "TextWithCitations"
+      },
+      "TopicResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "section_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Section Ids"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "section_ids",
+          "points"
+        ],
+        "title": "TopicResponse"
+      },
+      "UsageResponse": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "remaining"
+        ],
+        "title": "UsageResponse"
       },
       "UserResponse": {
         "properties": {

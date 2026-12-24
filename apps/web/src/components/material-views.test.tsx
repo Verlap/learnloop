@@ -25,6 +25,10 @@ const material = {
   chars: 1200,
   truncated: false,
   created_at: "2026-01-15T12:00:00Z",
+  main_idea: null,
+  topics: [],
+  uncovered_section_ids: [],
+  generations: [],
 };
 const sections = [
   { id: "0b8f1f5e-4b57-4b0c-8a58-1c1f3c1b0002", position: 0, page: 1, text: "The cell" },
@@ -86,7 +90,7 @@ describe("material detail", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Biology" })).toBeVisible();
     expect(apiCall(api).url).toBe(`/backend/materials/${material.id}`);
-    const headings = screen.getAllByRole("heading", { level: 2 });
+    const headings = screen.getAllByRole("heading", { level: 2, name: /^Página/ });
     expect(headings.map((heading) => heading.textContent)).toEqual(["Página 1", "Página 3"]);
     const second = screen.getByRole("region", { name: "Página 3" });
     expect(second).toHaveAttribute("id", `section-${sections[1].id}`);

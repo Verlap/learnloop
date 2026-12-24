@@ -1,0 +1,7 @@
+Demand is the amount of a good that buyers want at each price. When the price rises and nothing else changes, people usually buy less of it.
+
+Supply is the amount that sellers offer at each price. A higher price usually leads them to offer more.
+
+The equilibrium price is the one at which both amounts are equal. Above it there is a surplus, and sellers lower their prices. Below it there is a shortage, and prices tend to rise.
+
+A price ceiling is a legal maximum. When it is set below the equilibrium, it causes a shortage.

@@ -9,10 +9,14 @@ import { ApiError } from "@/lib/api/client";
 import { useDeleteMaterial, useMaterial } from "@/lib/materials/materials";
 
 import { LoadError } from "./load-error";
+import { MaterialOverview } from "./material-overview";
 import { MaterialSummary } from "./material-summary";
+import { useSectionName } from "./section-link";
+import { SummaryPanel } from "./summary-panel";
 
 export function MaterialDetail({ id }: { id: string }) {
   const t = useTranslations("Materials");
+  const sectionName = useSectionName();
   const { data: material, error, refetch } = useMaterial(id);
 
   const back = (
@@ -42,6 +46,8 @@ export function MaterialDetail({ id }: { id: string }) {
       <MaterialSummary material={material} />
       {material.truncated && <p>{t("truncated")}</p>}
       <DeleteMaterial id={id} />
+      <MaterialOverview material={material} />
+      <SummaryPanel material={material} />
       {material.sections.map((section) => (
         <section
           key={section.id}
@@ -50,9 +56,7 @@ export function MaterialDetail({ id }: { id: string }) {
           className="flex flex-col gap-2"
         >
           <h2 id={`heading-${section.id}`} className="text-lg font-semibold">
-            {section.page === null
-              ? t("section", { number: section.position + 1 })
-              : t("page", { page: section.page })}
+            {sectionName(section)}
           </h2>
           <p className="break-words whitespace-pre-wrap">{section.text}</p>
         </section>

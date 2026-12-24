@@ -125,6 +125,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/materials/{material_id}/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Generation */
+        post: operations["create_generation_materials__material_id__generations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/generations/{generation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Generation */
+        get: operations["get_generation_generations__generation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Usage */
+        get: operations["get_usage_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -140,6 +191,83 @@ export interface components {
             message: string;
             /** Retryafter */
             retryAfter?: number | null;
+        };
+        /** GenerationDetailResponse */
+        GenerationDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "summary";
+            options: components["schemas"]["SummaryOptions"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ready" | "failed";
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            content: components["schemas"]["SummaryContent"] | null;
+        };
+        /** GenerationInput */
+        GenerationInput: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "summary";
+            options: components["schemas"]["SummaryOptions"];
+            /**
+             * Regenerate
+             * @default false
+             */
+            regenerate: boolean;
+        };
+        /** GenerationResponse */
+        GenerationResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "summary";
+            options: components["schemas"]["SummaryOptions"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "ready" | "failed";
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -181,6 +309,13 @@ export interface components {
             created_at: string;
             /** Sections */
             sections: components["schemas"]["SectionResponse"][];
+            main_idea: components["schemas"]["TextWithCitations"] | null;
+            /** Topics */
+            topics: components["schemas"]["TopicResponse"][];
+            /** Uncovered Section Ids */
+            uncovered_section_ids: string[];
+            /** Generations */
+            generations: components["schemas"]["GenerationResponse"][];
         };
         /** MaterialResponse */
         MaterialResponse: {
@@ -205,6 +340,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** MissingPoints */
+        MissingPoints: {
+            /** Topic */
+            topic: string;
+            /** Points */
+            points: string[];
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -231,6 +373,80 @@ export interface components {
             page: number | null;
             /** Text */
             text: string;
+        };
+        /** SourceCitation */
+        SourceCitation: {
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Quote */
+            quote: string;
+        };
+        /** SummaryBlock */
+        SummaryBlock: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "idea" | "topic" | "example" | "ai_example" | "term" | "concept" | "question";
+            /**
+             * Topic Id
+             * Format: uuid
+             */
+            topic_id: string;
+            /** Heading */
+            heading: string | null;
+            /** Body Md */
+            body_md: string;
+            /** Citations */
+            citations: components["schemas"]["SourceCitation"][];
+        };
+        /** SummaryContent */
+        SummaryContent: {
+            /** Blocks */
+            blocks: components["schemas"]["SummaryBlock"][];
+            /** Missing Topics */
+            missing_topics: string[];
+            /** Missing Points */
+            missing_points: components["schemas"]["MissingPoints"][];
+        };
+        /** SummaryOptions */
+        SummaryOptions: {
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "brief" | "detailed" | "simple" | "study_guide";
+        };
+        /** TextWithCitations */
+        TextWithCitations: {
+            /** Text */
+            text: string;
+            /** Citations */
+            citations: components["schemas"]["SourceCitation"][];
+        };
+        /** TopicResponse */
+        TopicResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Section Ids */
+            section_ids: string[];
+            /** Points */
+            points: string[];
+        };
+        /** UsageResponse */
+        UsageResponse: {
+            /** Limit */
+            limit: number;
+            /** Remaining */
+            remaining: number;
         };
         /** UserResponse */
         UserResponse: {
@@ -612,6 +828,155 @@ export interface operations {
             };
             /** @description The request is not valid */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_generation_materials__material_id__generations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerationInput"];
+            };
+        };
+        responses: {
+            /** @description It already existed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationResponse"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationResponse"];
+                };
+            };
+            /** @description No session, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description It does not exist or belongs to someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request is not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description RATE_LIMITED or DEMO_LIMIT_REACHED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_generation_generations__generation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                generation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationDetailResponse"];
+                };
+            };
+            /** @description No session, or it has expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description It does not exist or belongs to someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request is not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_usage_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageResponse"];
+                };
+            };
+            /** @description No session, or it has expired */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
