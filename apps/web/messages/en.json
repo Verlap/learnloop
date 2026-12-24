@@ -133,6 +133,7 @@
     "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours",
     "dictionary": "Dictionary",
     "aiTermLabel": "Explanation created by AI",
-    "aiTermNotice": "Generated content: these explanations are not in your material and may have mistakes."
+    "aiTermNotice": "Generated content: the AI wrote these explanations in its own words and they may have mistakes.",
+    "inMaterial": "In your material"
   }
 }

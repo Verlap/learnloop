@@ -248,39 +248,35 @@ function Block({ block, sections, terms }: BlockProps) {
   );
 }
 
-/** Every difficult word, with the explanations that are not in the material apart. */
+/**
+ * Every difficult word. The explanations use words and comparisons of the AI, so all of them are
+ * announced as generated, also the ones that have a quote.
+ */
 function Dictionary({ terms, sections }: { terms: SummaryBlock[]; sections: Sections }) {
   const t = useTranslations("Study");
-  const fromMaterial = terms.filter(({ citations }) => citations.length > 0);
-  const byAi = terms.filter(({ citations }) => citations.length === 0);
-
-  function list(words: SummaryBlock[]) {
-    return (
-      <dl className="flex flex-col gap-3">
-        {words.map((term) => (
-          <div key={term.heading}>
-            <dt className="font-semibold">{term.heading}</dt>
-            <dd className="flex flex-col gap-1">
-              <GeneratedMarkdown>{term.body_md}</GeneratedMarkdown>
-              {term.citations.length > 0 && (
-                <Sources citations={term.citations} sections={sections} />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-lg font-semibold">{t("dictionary")}</h3>
-      {fromMaterial.length > 0 && list(fromMaterial)}
-      {byAi.length > 0 && (
-        <AiContent label={t("aiTermLabel")} notice={t("aiTermNotice")}>
-          {list(byAi)}
-        </AiContent>
-      )}
+      <AiContent label={t("aiTermLabel")} notice={t("aiTermNotice")}>
+        <dl className="flex flex-col gap-3">
+          {terms.map((term) => (
+            <div key={term.heading}>
+              <dt className="font-semibold">{term.heading}</dt>
+              <dd className="flex flex-col gap-1">
+                <GeneratedMarkdown>{term.body_md}</GeneratedMarkdown>
+                {term.citations.length > 0 && (
+                  <Sources
+                    citations={term.citations}
+                    sections={sections}
+                    label={t("inMaterial")}
+                  />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </AiContent>
     </div>
   );
 }

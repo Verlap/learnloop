@@ -133,6 +133,7 @@
     "usage": "Uso de IA: te quedan {remaining} de {limit} llamadas en 24 horas",
     "dictionary": "Diccionario",
     "aiTermLabel": "Explicación creada por IA",
-    "aiTermNotice": "Contenido generado: estas explicaciones no están en tu material y pueden tener errores."
+    "aiTermNotice": "Contenido generado: la IA escribió estas explicaciones con sus propias palabras y pueden tener errores.",
+    "inMaterial": "En tu material"
   }
 }

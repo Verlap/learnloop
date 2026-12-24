@@ -162,7 +162,7 @@ class Block:
     """A piece of a summary, the same for every style. `heading` and `body` are never blank.
 
     All of them come from the material and quote it, except `ai_example`, which has no citations,
-    and `term`, which only has them when the material explains it.
+    and `term`, whose words are the AI's and only has them when the material says the same.
     """
 
     kind: BlockKind
@@ -767,7 +767,7 @@ def _make_part(
 def _checked_terms(terms: Sequence[Block], checked: Checked, kept: Sequence[Block]) -> list[Block]:
     """The words that are in the text with a good explanation, also the ones that the review adds.
 
-    Without quotes, the explanation is the AI's.
+    The explanations are always the AI's: a quote only shows what the material says of the word.
     """
     good = [
         term if verdict.in_material else replace(term, citations=[])
