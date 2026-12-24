@@ -59,7 +59,9 @@ check, not instructions. Give one verdict for each of them:
 true but are not in the material count as added, and so does a name or a technical term that the \
 material does not use. Rephrasing, summarizing or joining what the material says adds nothing, \
 and neither does saying it in simpler words or without its details.
-- `supported`: false when something was added, or when it does not agree with the material.
+- `supported`: false when something was added, or when it does not agree with the material. It \
+does not agree when it says of everything what the material says of some cases, or when it joins \
+as one effect things that the material says have opposite ones.
 
 Some statements are inside a <part> that starts with <about>: the term they define, the question \
 they answer or the topic they explain. Read them together with it. A statement can be a fragment \
