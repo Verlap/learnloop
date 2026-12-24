@@ -111,6 +111,8 @@ class FakeModel:
         self.unexplained: list[str] = []
         # What the reviews say of the explanation of a term, when it is not all good.
         self.term_verdicts: dict[str, dict[str, bool]] = {}
+        # Words that every review finds without an explanation, with the one it gives.
+        self.added_terms: list[dict[str, str]] = []
 
     def answer(self, schema: str, *responses: dict[str, Any] | Exception) -> None:
         """Give these responses, in order, before going back to the usual one."""
@@ -130,6 +132,7 @@ class FakeModel:
             response = review(content, *self.unsupported) | {
                 "claims": review_claims(content, *self.unexplained),
                 "terms": review_terms(content, self.term_verdicts),
+                "added_terms": self.added_terms,
             }
         else:
             response = deepcopy(RESPONSES[schema.__name__])
