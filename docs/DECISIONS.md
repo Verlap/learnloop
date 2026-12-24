@@ -31,7 +31,7 @@ Decisions that the plan left open.
 
 - Every timestamp is stored as `timestamptz` in UTC and sent as ISO 8601. Nothing is rounded to midnight.
 - A flashcard is due when `due_at <= now`, where `due_at` is the review time plus the box interval (1, 3, 7, 14 or 30 days).
-- The limits of AI use count calls to Gemini in a rolling 24-hour window (see Limits of AI use). `retryAfter` says when enough earlier calls will have left the window for this generation to fit.
+- The limit of AI use of a person resets as a whole, 24 hours after their first call, and `retryAfter` says how long is left. The one of the whole app is a rolling 24-hour window, and there `retryAfter` says when enough earlier calls will have left it for this generation to fit (see Limits of AI use).
 - Tests use an injectable clock.
 
 ## Accounts
@@ -95,7 +95,20 @@ Decisions that the plan left open.
 - A generation that needs more calls than the whole limit is accepted when nothing else was used in the window. Otherwise it could never be made.
 - Deleting a material does not give its calls back.
 - Going over answers `429` with `RATE_LIMITED` for the limit of the person and `DEMO_LIMIT_REACHED`, which is not in the plan's error table, for the one of the app, each with its own message.
-- `GET /usage` answers `{ limit, remaining }` for the person, and every private page shows it. The state of the limit of the app is not shown until it is reached.
+- The window of a person starts with their first call (`users.ai_window_start`) and the next one starts with the first call after it ends, not at a fixed hour. The limit of the app stays rolling, since it protects the quota of the project.
+- `GET /usage` answers `{ limit, remaining, resets_at }` for the person; `resets_at` is null when there is no window. Every private page shows it as a percentage with the time left, never as a number of calls. The web asks again when that time comes, and it is the API that says if it has reset. The state of the limit of the app is not shown until it is reached.
+
+## Visual design
+
+- **Theme:** only light, in earth colors, without pure white or black. Every color is a token in `globals.css`, and `theme.test.ts` checks the contrast of the pairs that are used (4.5 for text, 3 for edges). Classes that several components share are in `components/styles.ts`.
+- **Type:** Literata for titles and Figtree for the rest.
+- **Structure:** the studies on the left, what was generated in the middle and the material on the right. The studies fit beside the page from 48rem and the material from 80rem. Below that they open over it, and what is behind is `inert`. The widths are in rem, so a zoom of 200% also changes the structure.
+- **Panels:** opening one moves the focus into it. Escape, its button or a click outside close it, and the focus goes back to where it was. A panel is visible at once when it opens: while its visibility was animated, it could not have the focus. jsdom does not notice this, so check it in a real browser.
+- **Links to a section** open the material there, with the quote marked. The quote is found as the API does, ignoring spaces, capitals and the ways of writing the same letter. If it is not found, the section is shown without a mark.
+- **Summaries** are shown one after another, the oldest first, and a new version takes the place of the one before. The styles that are missing are offered at the end. The box to write in the chat arrives with the chat, and quizzes and flashcards are not announced until they work.
+- **New study:** the first step is `/materials` and the second one is the page of the material while it has no summaries, so leaving halfway loses nothing.
+- **Generated content:** only what is not in the material is announced as such. The general notice at the start of every summary was removed.
+- All the motion stops with `prefers-reduced-motion`.
 
 ## Quizzes (Phase 4)
 
@@ -114,8 +127,6 @@ Decisions that the plan left open.
 - A question about something else (a cake recipe while studying the immune system) is not answered: the chat says what the study is about.
 - Each answer takes one call to Gemini. The code checks its quotes; there is no second review for now.
 - The model gets the main idea, the topics, the sections related to the question, the last messages and a short summary of the earlier ones, never the whole history. The sections are found in PostgreSQL, without calls.
-- The use of AI is shown only as a percentage of the calls of the person.
-- Next to it, the web says in how many hours and minutes it resets. With the rolling window of today there is no such moment, because each call comes back 24 hours after it was made. In the design phase the limit of a person will become a window that starts with their first call and resets as a whole 24 hours later. The limit of the whole app stays rolling, since it protects the quota of the project.
 
 ## Sections
 
