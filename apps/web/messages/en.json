@@ -1,13 +1,16 @@
 {
   "Metadata": {
     "title": "LearnLoop",
-    "description": "Turn your own material into summaries, quizzes and flashcards to study."
+    "description": "Upload your material and get summaries that link every idea to the page it comes from."
   },
   "Home": {
     "title": "LearnLoop",
-    "tagline": "Turn your own material into summaries, quizzes and flashcards to study.",
+    "tagline": "Upload your material and get summaries that link every idea to the page it comes from.",
     "register": "Create account",
-    "login": "Log in"
+    "login": "Log in",
+    "art": "A page with a marked sentence, joined to the summary that comes from it",
+    "artTitle": "Immune memory",
+    "artPage": "Page 5"
   },
   "Auth": {
     "registerTitle": "Create your account",
@@ -41,11 +44,9 @@
     "retry": "Try again"
   },
   "Materials": {
-    "title": "My materials",
-    "greeting": "Hi, {name}",
-    "empty": "You don't have any materials yet.",
-    "addTitle": "Add material",
-    "listTitle": "Your saved materials",
+    "title": "What do you want to study?",
+    "empty": "Your studies will appear here.",
+    "listTitle": "Your studies",
     "privacy": "Do not upload personal or confidential data: Google may use the content to improve its products.",
     "mode": "How do you want to add it?",
     "modeFile": "Upload a file",
@@ -60,10 +61,10 @@
     "save": "Save",
     "saving": "Saving…",
     "loading": "Loading…",
-    "loadError": "We could not load your materials.",
+    "loadError": "We could not load your studies.",
     "retry": "Try again",
     "notFound": "This material does not exist or is no longer available.",
-    "back": "Back to my materials",
+    "back": "Start a new study",
     "summary": "{source} · {chars, plural, one {# character} other {# characters}} · {date}",
     "sources": {
       "pdf": "PDF",
@@ -90,13 +91,15 @@
       "textTooLarge": "The text is too long.",
       "noText": "We found no text. The file may be empty, scanned or protected with a password.",
       "unexpected": "Something went wrong. Try again."
-    }
+    },
+    "step": "Step 1 of 2: your material",
+    "intro": "Upload your material or paste a text. Then you choose what to generate.",
+    "reading": "Reading your material: we look for the text and split it into parts."
   },
   "Study": {
     "mainIdea": "What it is about",
     "topics": "Topics",
     "uncovered": "These parts of the material did not fit in any topic and will not be used to generate content:",
-    "summary": "Summary",
     "style": "Which summary do you want?",
     "styles": {
       "brief": "Brief: the main ideas",
@@ -125,15 +128,40 @@
       "ai_example": "Additional example",
       "term": "Difficult words"
     },
-    "disclaimer": "Generated with AI from your material. Check what matters in the source.",
     "aiLabel": "Example created by AI",
     "aiNotice": "Generated content: this example is not in your material and may have mistakes.",
     "limitDemo": "The demo reached its limit of AI use for today. Come back tomorrow.",
     "missingPoints": "This summary leaves out these key points of the material:",
-    "usage": "AI use: you have {remaining} of {limit} calls left in 24 hours",
+    "usage": "AI use",
     "dictionary": "Dictionary",
     "aiTermLabel": "Explanation created by AI",
     "aiTermNotice": "Generated content: the AI wrote these explanations in its own words and they may have mistakes.",
-    "inMaterial": "In your material"
+    "inMaterial": "In your material",
+    "step": "Step 2 of 2: what to generate",
+    "percent": "{percent}%",
+    "resetsHours": "Resets in {hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}",
+    "resetsMinutes": "Resets in {minutes, plural, one {# minute} other {# minutes}}",
+    "addTitle": "Add another summary",
+    "names": {
+      "brief": "Brief",
+      "detailed": "Detailed",
+      "simple": "Simple",
+      "study_guide": "Study guide"
+    },
+    "titles": {
+      "brief": "Brief summary",
+      "detailed": "Detailed summary",
+      "simple": "Simple summary",
+      "study_guide": "Study guide"
+    }
+  },
+  "Shell": {
+    "studies": "Studies",
+    "material": "Material",
+    "newStudy": "New study",
+    "openStudies": "Open studies",
+    "closeStudies": "Close studies",
+    "openMaterial": "Open material",
+    "closeMaterial": "Close material"
   }
 }

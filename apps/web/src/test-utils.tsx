@@ -49,3 +49,13 @@ export function apiCall(fetchMock: ReturnType<typeof mockApi>, index = 0) {
     body: init?.body ? JSON.parse(String(init.body)) : undefined,
   };
 }
+
+/** A screen where the side panels do not fit and open over the page. */
+export function narrowScreen() {
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
