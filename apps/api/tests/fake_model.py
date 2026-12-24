@@ -75,6 +75,23 @@ def review(content: str, *unsupported: str) -> dict[str, Any]:
     }
 
 
+def review_claims(content: str, *unexplained: str) -> list[dict[str, Any]]:
+    """Says that each point or note is explained, except the ones with these titles."""
+    claims = re.findall(r'<claim number="(\d+)" statements="[\d-]+">(.*?)</claim>', content)
+    return [
+        {"claim": int(number), "explained": title not in unexplained} for number, title in claims
+    ]
+
+
+def review_terms(content: str, verdicts: dict[str, dict[str, bool]]) -> list[dict[str, Any]]:
+    """Says that each explanation is right and in the material, except for these terms."""
+    terms = re.findall(r'<term number="(\d+)">\n<word>(.*?)</word>', content)
+    return [
+        {"term": int(number), "correct": True, "in_material": True} | verdicts.get(word, {})
+        for number, word in terms
+    ]
+
+
 @dataclass(frozen=True)
 class Call:
     instructions: str
@@ -90,6 +107,10 @@ class FakeModel:
         self.respond: dict[str, Callable[[str], dict[str, Any]]] = {}
         # Statements that every review rejects.
         self.unsupported: list[str] = []
+        # Points and notes that no review finds explained.
+        self.unexplained: list[str] = []
+        # What the reviews say of the explanation of a term, when it is not all good.
+        self.term_verdicts: dict[str, dict[str, bool]] = {}
 
     def answer(self, schema: str, *responses: dict[str, Any] | Exception) -> None:
         """Give these responses, in order, before going back to the usual one."""
@@ -106,7 +127,10 @@ class FakeModel:
         elif schema.__name__ in self.respond:
             response = self.respond[schema.__name__](content)
         elif schema.__name__ == "Review":
-            response = review(content, *self.unsupported)
+            response = review(content, *self.unsupported) | {
+                "claims": review_claims(content, *self.unexplained),
+                "terms": review_terms(content, self.term_verdicts),
+            }
         else:
             response = deepcopy(RESPONSES[schema.__name__])
         if isinstance(response, Exception):
