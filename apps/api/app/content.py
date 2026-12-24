@@ -25,7 +25,6 @@ from app.review import (
     TERM_INSTRUCTIONS,
     Checked,
     Draft,
-    TermVerdict,
     ask_review,
 )
 
@@ -390,8 +389,12 @@ _STYLES: dict[Style, tuple[type[Summary], str]] = {
         "join two effects that go in opposite directions. `terms`: every name, technical or "
         "uncommon word in your texts and examples, exactly as you wrote it, with what it means in "
         "one or two sentences that anyone can understand, better with a comparison from daily "
-        "life than with more technical words. When the material explains it, use that and cite "
-        "it; when it does not, explain it yourself, without citations. "
+        "life than with more technical words. Do not copy the definition of the material when it "
+        "is as difficult as the word: say it in plain words. Cite the material when it says the "
+        "same; if it does not, leave the citations empty. "
+        "For the tone, from a text about plants, too formal: 'Stomata are epidermal structures "
+        "that regulate gas exchange.' As it should be: 'Stomata are tiny pores in the leaves. "
+        "The plant opens and closes them to let air in and out, a bit like windows.' "
         "`example`: a concrete case that the material itself gives to illustrate an idea, "
         "such as a particular plant, person, place or situation. A definition, a rule or a general "
         "fact is not an example, and neither is repeating a topic. Many materials have none: then "
@@ -729,7 +732,7 @@ def _make_part(
             own,
             made_up.body if made_up else None,
             claims,
-            terms,
+            terms if style == "simple" else None,
         )
         explained = {
             (claim.block, claim.kind, claim.number)
@@ -752,7 +755,7 @@ def _make_part(
                 [
                     *kept,
                     *([made_up] if made_up and checked.shows_example else []),
-                    *_checked_terms(terms, checked.terms, kept),
+                    *(_checked_terms(terms, checked, kept) if style == "simple" else []),
                 ],
                 [note for number, note in enumerate(notes) if note and number not in noted],
             )
@@ -761,16 +764,25 @@ def _make_part(
     raise ModelError("The review found too little support in the material")
 
 
-def _checked_terms(
-    terms: Sequence[Block], verdicts: dict[int, TermVerdict], kept: Sequence[Block]
-) -> list[Block]:
-    """The ones that are right and still appear in the text. Without quotes, they are the AI's."""
-    text = "\n".join(block.body for block in kept)
-    return [
+def _checked_terms(terms: Sequence[Block], checked: Checked, kept: Sequence[Block]) -> list[Block]:
+    """The words that are in the text with a good explanation, also the ones that the review adds.
+
+    Without quotes, the explanation is the AI's.
+    """
+    good = [
         term if verdict.in_material else replace(term, citations=[])
         for number, term in enumerate(terms, start=1)
-        if (verdict := verdicts.get(number)) and verdict.correct and _has_word(text, term.heading)
+        if (verdict := checked.terms.get(number)) and verdict.correct
     ]
+    good = [term for term in good if any(_has_word(block.body, term.heading) for block in kept)]
+    known = {_normalize(term.heading or "") for term in good}
+    for added in checked.added_terms:
+        word = added.term.strip()
+        place = next((block for block in kept if _has_word(block.body, word)), None)
+        if place and added.explanation.strip() and _normalize(word) not in known:
+            known.add(_normalize(word))
+            good.append(Block("term", place.topic, word, added.explanation, []))
+    return good
 
 
 def _has_word(text: str, word: str | None) -> bool:
@@ -889,10 +901,10 @@ def _review(
     blocks: Sequence[Block],
     example: str | None = None,
     claims: Sequence[_Claim] = (),
-    terms: Sequence[Block] = (),
+    terms: Sequence[Block] | None = None,
 ) -> tuple[list[str], Checked]:
     """The texts without the sentences that the material does not support (blank when none is left),
-    and what the review says of the rest."""
+    and what the review says of the rest. `terms` is None when words are not explained."""
     drafts = [Draft(block.body) for block in blocks]
     sentences = [sentence for draft in drafts for sentence in draft.sentences]
 
@@ -927,7 +939,7 @@ def _review(
                     for number, claim in enumerate(claims, start=1)
                 ),
             )
-        if terms:
+        if terms is not None:
             terms_tag = _new_tag("terms")
             instructions += TERM_INSTRUCTIONS.format(terms=terms_tag)
             content += "\n" + _delimit(

@@ -42,10 +42,18 @@ class TermVerdict(BaseModel):
     in_material: bool = Field(description="The material says all that the explanation says")
 
 
+class AddedTerm(BaseModel):
+    term: str = Field(description="The word or words, exactly as they are written in the text")
+    explanation: str = Field(description="What it means, in one or two sentences of plain words")
+
+
 class Review(BaseModel):
     verdicts: list[Verdict]
     claims: list[ClaimVerdict] = Field(default=[], description="Empty when there are no claims")
     terms: list[TermVerdict] = Field(default=[], description="Empty when there are no terms")
+    added_terms: list[AddedTerm] = Field(
+        default=[], description="Difficult words without a good explanation, only when asked"
+    )
     example: ExampleVerdict | None = Field(default=None, description="null without an example")
 
 
@@ -86,8 +94,15 @@ The difficult words of the text are explained between <{terms}> and </{terms}>, 
 knows nothing about the subject. Those explanations can say things that the material does not, so \
 do not judge them as statements. Answer `terms` with a verdict for each of them:
 - `correct`: false when it is wrong, contradicts the material, explains another meaning of the \
-word or can only be understood by who already knows it.
+word or can only be understood by who already knows it: when it uses other technical words, or \
+the same word that it explains.
 - `in_material`: false when any part of it is not in the material, even if it is true.
+
+Then read the statements as a person who has never studied the subject. In `added_terms`, explain \
+every technical or uncommon word in them, and every abbreviation, that is not in that list or \
+whose explanation is not correct. Write each word exactly as it is in the statements, and explain \
+it in one or two sentences of everyday words, in the language of the text. Leave out the words \
+that everybody knows.
 """
 
 
@@ -128,6 +143,7 @@ class Checked:
     # The claims that are true, by number. One without a verdict is not here.
     explained: set[int]
     terms: dict[int, TermVerdict]
+    added_terms: list[AddedTerm]
 
 
 def ask_review(
@@ -151,4 +167,5 @@ def ask_review(
         ),
         explained={verdict.claim for verdict in review.claims if verdict.explained},
         terms={verdict.term: verdict for verdict in review.terms},
+        added_terms=review.added_terms,
     )
