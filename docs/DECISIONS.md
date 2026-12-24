@@ -115,6 +115,7 @@ Decisions that the plan left open.
 - Each answer takes one call to Gemini. The code checks its quotes; there is no second review for now.
 - The model gets the main idea, the topics, the sections related to the question, the last messages and a short summary of the earlier ones, never the whole history. The sections are found in PostgreSQL, without calls.
 - The use of AI is shown only as a percentage of the calls of the person.
+- Next to it, the web says in how many hours and minutes it resets. With the rolling window of today there is no such moment, because each call comes back 24 hours after it was made. In the design phase the limit of a person will become a window that starts with their first call and resets as a whole 24 hours later. The limit of the whole app stays rolling, since it protects the quota of the project.
 
 ## Sections
 
