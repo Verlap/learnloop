@@ -55,6 +55,13 @@ describe("usage bar", () => {
     expect(await bar()).toHaveAttribute("aria-valuenow", "100");
   });
 
+  it("leaves out the minutes in a whole hour", async () => {
+    mockApi({ status: 200, body: { limit: 60, remaining: 56, resets_at: inMinutes(1439.5) } });
+    renderApp(<UsageBar />);
+
+    expect(await screen.findByText("Se reinicia en 24 horas")).toBeVisible();
+  });
+
   it("counts down and empties by itself when it resets", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockApi(

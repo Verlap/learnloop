@@ -130,6 +130,16 @@ describe("studies", () => {
 describe("side panels on a narrow screen", () => {
   beforeEach(narrowScreen);
 
+  it("has the title and the buttons of the panels in the header of the page", async () => {
+    renderStudy();
+    await screen.findByRole("heading", { level: 1, name: "Biology" });
+
+    const header = screen.getByRole("banner");
+    expect(header).toHaveTextContent("Biology");
+    expect(within(header).getByRole("button", { name: t.openStudies })).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: t.openMaterial })).toBeInTheDocument();
+  });
+
   it.each([
     { name: "studies", opener: t.openStudies, closer: t.closeStudies, target: studies },
     { name: "material", opener: t.openMaterial, closer: t.closeMaterial, target: panel },
