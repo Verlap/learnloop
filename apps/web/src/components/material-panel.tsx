@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { getPathname } from "@/i18n/navigation";
 import { findQuote } from "@/lib/materials/find-quote";
+import { joinLines } from "@/lib/materials/join-lines";
 import { type MaterialWithSections, useDeleteMaterial } from "@/lib/materials/materials";
 
 import { MaterialSummary } from "./material-summary";
@@ -67,7 +68,8 @@ export function MaterialPanel({ material, shown }: { material: MaterialWithSecti
               </h2>
               <p className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
                 <MarkedText
-                  text={section.text}
+                  // Only a PDF has pages, and only its lines are cut at a margin.
+                  text={section.page === null ? section.text : joinLines(section.text)}
                   quote={section.id === shown?.id ? shown.quote : undefined}
                 />
               </p>

@@ -216,7 +216,7 @@ describe("text of the material", () => {
     );
     renderStudy();
 
-    const section = await within(panel()).findByRole("region", { name: /^(Página 3|Sección 1)$/ });
+    const section = await screen.findByRole("region", { name: /^(Página 3|Sección 1)$/ });
     expect(section.querySelector("p")?.textContent).toBe(shown);
   });
 });
