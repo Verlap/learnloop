@@ -202,6 +202,25 @@ describe("side panels on a wide screen", () => {
   });
 });
 
+describe("text of the material", () => {
+  const lines =
+    "The nucleus is the part of the cell that stores all the genetic material and\ndirects what the cell does. The nucleus stores genes.";
+
+  it.each([
+    { source: "a PDF, whose lines are cut", page: 3, shown: lines.replace("\n", " ") },
+    { source: "a text, whose lines were written so", page: null, shown: lines },
+  ])("is shown as it reads in $source", async ({ page, shown }) => {
+    const sections = [{ id: "s2", position: 0, page, text: lines }];
+    vi.stubGlobal("fetch", async (url: string) =>
+      Response.json(url.endsWith("/materials") ? [] : { ...material, generations: [], sections }),
+    );
+    renderStudy();
+
+    const section = await within(panel()).findByRole("region", { name: /^(Página 3|Sección 1)$/ });
+    expect(section.querySelector("p")?.textContent).toBe(shown);
+  });
+});
+
 describe("collapsing the material", () => {
   beforeEach(wideScreen);
 
