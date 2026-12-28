@@ -31,9 +31,9 @@ export function AiContent({ label, notice, children }: Props) {
       onKeyDown={(event) => {
         if (event.key === "Escape") setShown(false);
       }}
-      className="relative flex flex-col gap-2 rounded-md border-2 border-dashed border-violet-700 p-4 dark:border-violet-400"
+      className="relative flex flex-col gap-2 rounded-2xl border-2 border-dashed border-note-line bg-note p-4"
     >
-      <p id={`${id}-label`} className="text-sm font-semibold text-violet-800 dark:text-violet-300">
+      <p id={`${id}-label`} className="text-sm font-semibold text-note-ink">
         {label}
       </p>
       {/* Always there for screen readers, even when the tooltip is not. */}
@@ -43,7 +43,7 @@ export function AiContent({ label, notice, children }: Props) {
       {shown && (
         <p
           role="tooltip"
-          className="absolute bottom-full left-0 z-10 max-w-full rounded-md bg-foreground px-3 py-2 text-sm text-background"
+          className="absolute bottom-full left-0 z-10 max-w-full rounded-xl bg-foreground px-3 py-2 text-sm text-on-accent"
         >
           {notice}
         </p>

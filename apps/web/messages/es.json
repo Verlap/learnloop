@@ -1,13 +1,16 @@
 {
   "Metadata": {
     "title": "LearnLoop",
-    "description": "Convierte tu material en resúmenes, quizzes y tarjetas para estudiar."
+    "description": "Sube tu material y recibe resúmenes que enlazan cada idea con la página de donde sale."
   },
   "Home": {
     "title": "LearnLoop",
-    "tagline": "Convierte tu material en resúmenes, quizzes y tarjetas para estudiar.",
+    "tagline": "Sube tu material y recibe resúmenes que enlazan cada idea con la página de donde sale.",
     "register": "Crear cuenta",
-    "login": "Ingresar"
+    "login": "Ingresar",
+    "art": "Una página con una frase marcada, unida al resumen que sale de ella",
+    "artTitle": "La memoria inmunitaria",
+    "artPage": "Página 5"
   },
   "Auth": {
     "registerTitle": "Crea tu cuenta",
@@ -41,11 +44,9 @@
     "retry": "Reintentar"
   },
   "Materials": {
-    "title": "Mis materiales",
-    "greeting": "Hola, {name}",
-    "empty": "Todavía no tienes materiales.",
-    "addTitle": "Añadir material",
-    "listTitle": "Tus materiales guardados",
+    "title": "¿Qué quieres estudiar?",
+    "empty": "Aquí aparecerán tus estudios.",
+    "listTitle": "Tus estudios",
     "privacy": "No subas datos personales ni confidenciales: Google puede usar el contenido para mejorar sus productos.",
     "mode": "¿Cómo quieres añadirlo?",
     "modeFile": "Subir un archivo",
@@ -60,10 +61,10 @@
     "save": "Guardar",
     "saving": "Guardando…",
     "loading": "Cargando…",
-    "loadError": "No pudimos cargar tus materiales.",
+    "loadError": "No pudimos cargar tus estudios.",
     "retry": "Reintentar",
     "notFound": "Este material no existe o ya no está disponible.",
-    "back": "Volver a mis materiales",
+    "back": "Empezar un estudio nuevo",
     "summary": "{source} · {chars, plural, one {# carácter} other {# caracteres}} · {date}",
     "sources": {
       "pdf": "PDF",
@@ -90,13 +91,15 @@
       "textTooLarge": "El texto es demasiado largo.",
       "noText": "No encontramos texto. El archivo puede estar vacío, escaneado o protegido con contraseña.",
       "unexpected": "Algo salió mal. Inténtalo de nuevo."
-    }
+    },
+    "step": "Paso 1 de 2: tu material",
+    "intro": "Sube tu material o pega un texto. Después eliges qué generar.",
+    "reading": "Leyendo tu material: buscamos el texto y lo dividimos en partes."
   },
   "Study": {
     "mainIdea": "De qué trata",
     "topics": "Temas",
     "uncovered": "Estas partes del material no quedaron en ningún tema y no se usarán para generar contenido:",
-    "summary": "Resumen",
     "style": "¿Qué resumen quieres?",
     "styles": {
       "brief": "Breve: las ideas principales",
@@ -125,15 +128,42 @@
       "ai_example": "Ejemplo adicional",
       "term": "Palabras difíciles"
     },
-    "disclaimer": "Generado con IA a partir de tu material. Comprueba lo importante en la fuente.",
     "aiLabel": "Ejemplo creado por IA",
     "aiNotice": "Contenido generado: este ejemplo no está en tu material y puede tener errores.",
     "limitDemo": "La demo llegó a su límite de uso de la IA por hoy. Vuelve mañana.",
     "missingPoints": "Este resumen no incluye estos puntos clave del material:",
-    "usage": "Uso de IA: te quedan {remaining} de {limit} llamadas en 24 horas",
+    "usage": "Uso de la IA",
     "dictionary": "Diccionario",
     "aiTermLabel": "Explicación creada por IA",
     "aiTermNotice": "Contenido generado: la IA escribió estas explicaciones con sus propias palabras y pueden tener errores.",
-    "inMaterial": "En tu material"
+    "inMaterial": "En tu material",
+    "step": "Paso 2 de 2: qué generar",
+    "percent": "{percent} %",
+    "resetsHours": "Se reinicia en {hours, plural, one {# hora} other {# horas}}{minutes, plural, =0 {} one { # minuto} other { # minutos}}",
+    "resetsMinutes": "Se reinicia en {minutes, plural, one {# minuto} other {# minutos}}",
+    "addTitle": "Añadir otro resumen",
+    "names": {
+      "brief": "Breve",
+      "detailed": "Detallado",
+      "simple": "Sencillo",
+      "study_guide": "Guía de estudio"
+    },
+    "titles": {
+      "brief": "Resumen breve",
+      "detailed": "Resumen detallado",
+      "simple": "Resumen sencillo",
+      "study_guide": "Guía de estudio"
+    }
+  },
+  "Shell": {
+    "studies": "Estudios",
+    "material": "Material",
+    "newStudy": "Nuevo estudio",
+    "openStudies": "Abrir estudios",
+    "closeStudies": "Cerrar estudios",
+    "openMaterial": "Abrir material",
+    "closeMaterial": "Cerrar material",
+    "collapseMaterial": "Contraer material",
+    "expandMaterial": "Desplegar material"
   }
 }

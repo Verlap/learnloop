@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
 
+import { ERROR, FIELD, MUTED } from "./styles";
+
 type Props = Omit<ComponentProps<"input">, "id"> & {
   name: string;
   label: string;
@@ -23,15 +25,15 @@ export function TextField({ name, label, hint, error, ...input }: Props) {
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className="rounded-md border border-neutral-500 bg-transparent px-3 py-2 aria-invalid:border-red-700 dark:aria-invalid:border-red-400"
+        className={FIELD}
       />
       {hint && (
-        <p id={hintId} className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p id={hintId} className={MUTED}>
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-red-700 dark:text-red-400">
+        <p id={errorId} className={ERROR}>
           {error}
         </p>
       )}

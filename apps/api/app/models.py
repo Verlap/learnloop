@@ -23,6 +23,8 @@ class User(Base):
     password_hash: Mapped[str]
     name: Mapped[str]
     created_at: Mapped[datetime]
+    # When the current 24 hours of AI use started, with the first call. Null before it.
+    ai_window_start: Mapped[datetime | None]
 
 
 class Material(Base):

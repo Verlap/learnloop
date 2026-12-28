@@ -14,7 +14,8 @@ def pdf(*pages: str) -> bytes:
     canvas = Canvas(buffer)
     for page in pages:
         if page:
-            canvas.drawString(72, 720, page)
+            for line, text in enumerate(page.split("\n")):
+                canvas.drawString(72, 720 - 20 * line, text)
         else:
             canvas.rect(72, 72, 200, 200, fill=1)
         canvas.showPage()

@@ -447,6 +447,8 @@ export interface components {
             limit: number;
             /** Remaining */
             remaining: number;
+            /** Resets At */
+            resets_at: string | null;
         };
         /** UserResponse */
         UserResponse: {

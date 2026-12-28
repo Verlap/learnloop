@@ -40,7 +40,7 @@ export function Term({ term, children }: { term: SummaryBlock; children: ReactNo
       {shown && (
         <span
           role="tooltip"
-          className="absolute bottom-full left-0 z-10 w-max max-w-64 rounded-md bg-foreground px-3 py-2 text-sm font-normal text-background"
+          className="absolute bottom-full left-0 z-10 w-max max-w-64 rounded-xl bg-foreground px-3 py-2 text-sm font-normal text-on-accent"
         >
           <span className="block font-semibold">{t("aiTermLabel")}</span>
           {term.body_md}

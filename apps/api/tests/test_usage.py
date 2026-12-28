@@ -1,6 +1,10 @@
-"""The daily limits count calls to the model: 60 per person and 300 in all."""
+"""The daily limits count calls to the model: 60 per person and 300 in all.
 
-from datetime import timedelta
+The limit of a person resets as a whole, 24 hours after their first call. The one of the whole app
+is rolling: each call comes back 24 hours after it was made.
+"""
+
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -23,10 +27,15 @@ def remaining(client: TestClient) -> int:
     response = client.get("/usage")
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"limit", "remaining"}
+    assert set(body) == {"limit", "remaining", "resets_at"}
     assert body["limit"] == 60
     left: int = body["remaining"]
     return left
+
+
+def resets_at(client: TestClient) -> datetime | None:
+    value = client.get("/usage").json()["resets_at"]
+    return None if value is None else datetime.fromisoformat(value)
 
 
 def use_up(client: TestClient, material_id: str) -> None:
@@ -79,19 +88,67 @@ def test_without_enough_calls_left_it_is_429(client: TestClient, clock: FakeCloc
     assert request_summary(client, material_id, regenerate=True).status_code == 202
 
 
-def test_retry_after_waits_for_enough_calls_and_not_just_for_one(
+def test_nothing_resets_before_the_first_call(client: TestClient) -> None:
+    new_material(client)
+
+    assert resets_at(client) is None
+
+
+def test_it_resets_24_hours_after_the_first_call_and_not_after_the_last(
     client: TestClient, clock: FakeClock
 ) -> None:
+    first = clock.now
+    material_id = new_material(client)
+    request_summary(client, material_id)
+    clock.advance(timedelta(hours=23))
+    request_summary(client, material_id, "simple")
+
+    assert (remaining(client), resets_at(client)) == (54, first + timedelta(hours=24))
+
+    clock.advance(timedelta(hours=1))
+    assert (remaining(client), resets_at(client)) == (60, None)
+
+
+def test_the_next_window_starts_with_the_next_call(client: TestClient, clock: FakeClock) -> None:
+    material_id = new_material(client)
+    request_summary(client, material_id)
+    clock.advance(timedelta(hours=30))
+
+    request_summary(client, material_id, "simple")
+
+    assert (remaining(client), resets_at(client)) == (58, clock.now + timedelta(hours=24))
+
+
+def test_retry_after_waits_for_the_whole_reset(client: TestClient, clock: FakeClock) -> None:
     material_id = new_material(client)
     for _ in range(29):
         assert request_summary(client, material_id, regenerate=True).status_code == 202
         clock.advance(timedelta(minutes=30))
 
-    # A new material needs 4 calls: the first generation gives them back, 24 hours after it.
-    response = request_summary(client, new_material(client))
+    response = request_summary(client, material_id, regenerate=True)
 
     assert response.status_code == 429
     assert response.json()["retryAfter"] == 9.5 * 60 * 60
+    clock.advance(timedelta(hours=9.5))
+    assert remaining(client) == 60
+
+
+def test_the_limit_of_the_app_is_still_rolling(
+    client: TestClient, clock: FakeClock, monkeypatch: pytest.MonkeyPatch, database: Engine
+) -> None:
+    monkeypatch.setenv("AI_CALLS_TOTAL", "7")
+    app = create_app(clock=clock, model=FakeModel())
+    with TestClient(app, base_url="https://testserver") as small:
+        assert register(small, email="a@example.com").status_code == 201
+        material_id = new_material(small)
+        assert request_summary(small, material_id).status_code == 202
+        clock.advance(timedelta(hours=10))
+        assert request_summary(small, material_id, "simple").status_code == 202
+
+        response = request_summary(small, material_id, "detailed")
+
+        assert response.json()["code"] == "DEMO_LIMIT_REACHED"
+        assert response.json()["retryAfter"] == 14 * 60 * 60
 
 
 def test_what_already_exists_is_given_even_at_the_limit(client: TestClient) -> None:

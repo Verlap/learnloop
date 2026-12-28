@@ -9,7 +9,6 @@ import { apiCall, messages, mockApi, renderApp } from "@/test-utils";
 
 import { MaterialOverview } from "./material-overview";
 import { SummaryPanel } from "./summary-panel";
-import { UsageNote } from "./usage-note";
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -231,34 +230,80 @@ describe("summary panel", () => {
   });
 });
 
-describe("usage note", () => {
-  it("says how many calls are left", async () => {
-    const api = mockApi({ status: 200, body: { limit: 30, remaining: 26 } });
-    renderApp(<UsageNote />);
+describe("several summaries of a material", () => {
+  const simple: Generation = { ...generation, id: "g2", options: { style: "simple" } };
+  const both: MaterialWithSections = {
+    ...material,
+    generations: [
+      { ...simple, status: "ready" },
+      { ...generation, status: "ready" },
+    ],
+  };
+  /** Answers by address, because several summaries are asked for at once. */
+  function serve(asked: Generation = { ...generation, id: "g3" }) {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return Response.json(asked, { status: 202 });
+      const id = url.split("/").at(-1);
+      const body_md = `Text of ${id}.`;
+      return Response.json({ ...ready({ blocks: [{ ...block, body_md }] }), id });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
 
-    expect(await screen.findByText(/te quedan 26 de 30/)).toBeVisible();
-    expect(apiCall(api).url).toBe("/backend/usage");
+  it("shows them all, the oldest first", async () => {
+    serve();
+    const { container } = renderApp(<SummaryPanel material={both} />);
+
+    const brief = screen.getByRole("article", { name: t.titles.brief });
+    expect(await within(brief).findByText("Text of g1.")).toBeVisible();
+    expect(await screen.findByText("Text of g2.")).toBeVisible();
+    const titles = screen.getAllByRole("heading", { level: 2, name: /^Resumen/ });
+    expect(titles.map((title) => title.textContent)).toEqual([t.titles.brief, t.titles.simple]);
+    expect((await axe.run(container)).violations).toEqual([]);
   });
 
-  it("is updated after asking for a generation", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string, init?: RequestInit) => {
-        const asked = vi.mocked(fetch).mock.calls.some(([, other]) => other?.method === "POST");
-        if (url.endsWith("/usage")) return Response.json({ limit: 30, remaining: asked ? 26 : 30 });
-        return Response.json(init?.method === "POST" ? generation : ready());
-      }),
-    );
-    renderApp(
-      <>
-        <UsageNote />
-        <SummaryPanel material={material} />
-      </>,
-    );
-    await screen.findByText(/te quedan 30 de 30/);
+  it("offers only the styles that are missing, and adds the chosen one", async () => {
+    const api = serve({ ...generation, id: "g3", options: { style: "detailed" } });
+    renderApp(<SummaryPanel material={both} />);
+    const missing = screen.getByRole("region", { name: t.addTitle });
+    expect(within(missing).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      t.names.detailed,
+      t.names.study_guide,
+    ]);
 
-    await generate();
+    await userEvent.click(within(missing).getByRole("button", { name: t.names.detailed }));
 
-    expect(await screen.findByText(/te quedan 26 de 30/)).toBeVisible();
+    const added = await screen.findByRole("article", { name: t.titles.detailed });
+    expect(await within(added).findByText("Text of g3.")).toBeVisible();
+    expect(await screen.findByText("Text of g1.")).toBeVisible();
+    const post = api.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      kind: "summary",
+      options: { style: "detailed" },
+      regenerate: false,
+    });
+  });
+
+  it("does not offer more when it has the four", () => {
+    serve();
+    const styles = ["brief", "detailed", "simple", "study_guide"] as const;
+    const generations = styles.map((style, index): Generation => ({
+      ...generation,
+      id: `g${index}`,
+      options: { style },
+      status: "ready",
+    }));
+    renderApp(<SummaryPanel material={{ ...material, generations }} />);
+
+    expect(screen.queryByRole("region", { name: t.addTitle })).not.toBeInTheDocument();
+  });
+
+  it("only announces as generated what is not in the material", async () => {
+    serve();
+    renderApp(<SummaryPanel material={both} />);
+
+    await screen.findByText("Text of g1.");
+    expect(screen.queryByText(/IA/)).not.toBeInTheDocument();
   });
 });

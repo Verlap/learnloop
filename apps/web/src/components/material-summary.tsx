@@ -4,6 +4,8 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import type { Material } from "@/lib/materials/materials";
 
+import { MUTED } from "./styles";
+
 export function MaterialSummary({ material }: { material: Material }) {
   const t = useTranslations("Materials");
   const format = useFormatter();
@@ -11,7 +13,7 @@ export function MaterialSummary({ material }: { material: Material }) {
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
 
   return (
-    <p className="text-sm text-neutral-600 dark:text-neutral-400">
+    <p className={MUTED}>
       {t("summary", {
         source: t(`sources.${material.source}`),
         chars: material.chars,

@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, type SubmitEvent, useEffect, useRef } from "react";
 
+import { BUTTON, ERROR } from "./styles";
+
 export type FieldErrors = Record<string, string | undefined>;
 
 type Props = {
@@ -46,17 +48,17 @@ export function AuthForm({
 
   return (
     // method="post" keeps the password out of the URL if it is sent before hydration.
-    <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form ref={formRef} method="post" noValidate onSubmit={handleSubmit} className="flex max-w-md flex-col gap-5">
       {children}
       {formError && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
+        <p role="alert" className={ERROR}>
           {formError}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60"
+        className={BUTTON}
       >
         {pending ? t("submitting") : submitLabel}
       </button>
